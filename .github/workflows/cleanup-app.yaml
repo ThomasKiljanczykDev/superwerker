@@ -1,0 +1,53 @@
+name: Cleanup app
+on:
+  pull_request:
+    paths:
+      - cleanup/close-org-accounts-cdk/**
+      - .github/workflows/cleanup-app.yaml
+      - .nvmrc
+  push:
+    branches:
+      - main
+    paths:
+      - cleanup/close-org-accounts-cdk/**
+      - .github/workflows/cleanup-app.yaml
+      - .nvmrc
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: cleanup/close-org-accounts-cdk
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout
+        uses: actions/checkout@v7
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          package_json_file: cleanup/close-org-accounts-cdk/package.json
+      - name: set up node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: cleanup/close-org-accounts-cdk/pnpm-lock.yaml
+      - name: install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: typecheck
+        run: pnpm typecheck
+      - name: run tests
+        run: pnpm test
+      - name: synth
+        run: pnpm synth
+        env:
+          AWS_DEFAULT_REGION: us-east-1

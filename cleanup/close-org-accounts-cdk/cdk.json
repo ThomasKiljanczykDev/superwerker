@@ -1,5 +1,5 @@
 {
-  "app": "npx tsx bin/close-org-accounts-cdk.ts",
+  "app": "pnpm exec tsx bin/close-org-accounts-cdk.ts",
   "watch": {
     "include": [
       "**"
@@ -11,7 +11,7 @@
       "**/*.js",
       "tsconfig.json",
       "package*.json",
-      "yarn.lock",
+      "pnpm-lock.yaml",
       "node_modules",
       "test"
     ]
