@@ -1,4 +1,5 @@
 import Fs from 'fs';
+import path from 'path';
 
 import {
   CfnParameter,
@@ -134,7 +135,7 @@ export class RootmailStack extends NestedStack {
           regions: ['eu-west-1'],
         },
       ],
-      templateBody: cdk.Fn.sub(Fs.readFileSync('./src/stacks/rootmail-ses-receive-stackset.yaml').toString(), {
+      templateBody: cdk.Fn.sub(Fs.readFileSync(path.join(import.meta.dirname, 'rootmail-ses-receive-stackset.yaml')).toString(), {
         Domain: domain.valueAsString,
         Subdomain: subdomain.valueAsString,
         EmailBucket: this.emailBucket.bucketName,
