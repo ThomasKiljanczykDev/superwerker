@@ -1824,16 +1824,6 @@ exports[`templates > SuperwerkerStack/RootMail matches snapshot 1`] = `
   "Resources": {
     "EmailBucket": {
       "DeletionPolicy": "Retain",
-      "Metadata": {
-        "cdk_nag": {
-          "rules_to_suppress": [
-            {
-              "id": "AwsSolutions-S1",
-              "reason": "S3 server access logging not required for this bucket",
-            },
-          ],
-        },
-      },
       "Properties": {
         "BucketEncryption": {
           "ServerSideEncryptionConfiguration": [
