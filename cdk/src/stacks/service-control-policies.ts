@@ -1,7 +1,7 @@
 import * as path from 'path';
 
 import { CfnResource, CustomResource, Duration, NestedStack, NestedStackProps, Stack } from 'aws-cdk-lib';
-import { Effect, PolicyStatement } from 'aws-cdk-lib/aws-iam';
+import { Effect, PolicyDocument, PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import { Runtime } from 'aws-cdk-lib/aws-lambda';
 import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
 import { Provider } from 'aws-cdk-lib/custom-resources';
@@ -13,10 +13,22 @@ export class ServiceControlPoliciesStack extends NestedStack {
   constructor(scope: Construct, id: string, props: NestedStackProps) {
     super(scope, id, props);
 
+    const scpRootPolicy = new PolicyDocument({
+      statements: [
+        new PolicyStatement({
+          actions: ['organizations:LeaveOrganization'],
+          resources: ['*'],
+          effect: Effect.DENY,
+          sid: 'PreventLeavingOrganization',
+        }),
+      ],
+    });
+
     const scpRoot = new CustomResource(this, 'SCPRoot', {
       serviceToken: ServiceControlPolicyRootProvider.getOrCreate(this),
       properties: {
         scpName: 'superwerker-root',
+        policy: Stack.of(this).toJsonString(scpRootPolicy.toJSON()),
       },
     });
 
