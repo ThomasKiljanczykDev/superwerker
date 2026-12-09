@@ -47,8 +47,8 @@ describe('resources', () => {
     if (key.startsWith('Generate')) delete expectedResources[key];
   }
 
-  // // Ignore resources that are no longer needed, TODO : check if still needed for backward compatibility
-  const removedKeys = ['ServiceControlPolicies'];
+  // Ignore resources that are no longer needed, TODO : check if still needed for backward compatibility
+  const removedKeys = ['ServiceControlPolicies', 'LivingDocumentation'];
   for (const key in expectedResources) {
     if (removedKeys.includes(key)) {
       delete expectedResources[key];

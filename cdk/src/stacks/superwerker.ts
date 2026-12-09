@@ -7,7 +7,6 @@ import { BillingStack } from './billing';
 import { BudgetStack } from './budget';
 import { ControlTowerStack } from './control-tower';
 import { GuardDutyStack } from './guardduty';
-import { LivingDocumentationStack } from './living-documentation';
 import { NotificationsStack } from './notifications';
 import { PrepareStack } from './prepare';
 import { RootmailStack } from './rootmail';
@@ -132,16 +131,6 @@ export class SuperwerkerStack extends Stack {
     });
     (controlTowerStack.node.defaultChild as CfnStack).overrideLogicalId('ControlTower');
     controlTowerStack.addDependency(prepareStack);
-
-    // LivingDocumentation
-    const livingDocumentationStack = new LivingDocumentationStack(this, 'LivingDocumentation', {
-      parameters: {
-        SuperwerkerDomain: `${subdomain.value.toString()}.${domain.value.toString()}`,
-        PropagationParamName: SuperwerkerStack.PROPAGATION_PARAM_NAME,
-        HostedZoneParamName: SuperwerkerStack.HOSTEDZONE_PARAM_NAME,
-      },
-    });
-    (livingDocumentationStack.node.defaultChild as CfnStack).overrideLogicalId('LivingDocumentation');
 
     /**
      * optional components

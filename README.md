@@ -43,8 +43,7 @@ Superwerker configures the following AWS services and features in a fully automa
 6. [Service control policies](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html) to protect the infrastructure from intentional or unintentional mistakes
 7. [AWS Systems Manager](https://aws.amazon.com/systems-manager) OpsCenter/Items notification aggregation and incident response handling
 8. Secure mailboxes and service catalogue aliases for all root accounts
-9.  A dashboard with more information and deep-links to resources, e.g. setting up SSO with existing identity providers, GuardDuty/Security Hub dashboards, AWS account setup
-10. [Billing](https://aws.amazon.com/billing/home?region=us-east-1#/preferences) setup to enable PDF invoices, Credit Sharing and Tax inheritance.
+9. [Billing](https://aws.amazon.com/billing/home?region=us-east-1#/preferences) setup to enable PDF invoices, Credit Sharing and Tax inheritance.
 
 ### Say what again? (the non-technical what's included)
 
@@ -60,7 +59,6 @@ AWS provides all the building blocks. superwerker adds the wiring and `how to` s
 5. Low total cost of ownership: native and maintenance-free AWS service are used (no third-party tooling required)
 6. Notification centre: aggregates notifications from several services in a single place
 7. Gradual roll-out: features can be enabled/disabled individually
-8. Living quickstart dashboard with status overview (which features are active?) and actionable links to e.g. the notification center, or your security findings
 
 ## Help & Feedback
 
@@ -105,8 +103,6 @@ We plan to roll-out releases via GitHub releases. The update is then deployed vi
 1. Click `Next`
 1. Click `Next` again
 1. Tick the boxes acknowledging that CloudFormation might create IAM resources such as Roles and Policies
-
-After completion of the stack update, navigate to the superwerker [living documentation](https://console.aws.amazon.com/cloudwatch/home#dashboards:name=superwerker) dashboard for more information.
 
 ### Can I use superwerker for existing AWS set-ups?
 
