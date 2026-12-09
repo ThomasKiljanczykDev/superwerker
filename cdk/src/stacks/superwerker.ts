@@ -3,7 +3,6 @@ import { Construct } from 'constructs';
 
 import { GenerateEmailAddress } from '../constructs/generate-email-address';
 import { BackupStack } from './backup';
-import { BillingStack } from './billing';
 import { BudgetStack } from './budget';
 import { ControlTowerStack } from './control-tower';
 import { GuardDutyStack } from './guardduty';
@@ -200,10 +199,5 @@ export class SuperwerkerStack extends Stack {
     serviceControlPoliciesStack.addDependency(controlTowerStack);
     (serviceControlPoliciesStack.node.defaultChild as CfnStack).overrideLogicalId('ServiceControlPolicies');
     (serviceControlPoliciesStack.node.defaultChild as CfnStack).cfnOptions.condition = serviceControlPoliciesCondition;
-
-    // Billing
-    const billingStack = new BillingStack(this, 'Billing', {});
-    billingStack.addDependency(controlTowerStack);
-    (billingStack.node.defaultChild as CfnStack).overrideLogicalId('Billing');
   }
 }
