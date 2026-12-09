@@ -19,6 +19,8 @@ permissions:
 jobs:
   pr-conventions:
     runs-on: ubuntu-latest
+    # Required checks must not `needs:` this job: on Dependabot PRs it is skipped, its dependents are skipped too,
+    # and GitHub counts a skipped required check as passing.
     if: ${{ github.actor != 'dependabot[bot]' }}
     permissions:
       contents: read
@@ -95,7 +97,6 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
-    needs: pr-conventions
     steps:
       - name: checkout
         uses: actions/checkout@v7
