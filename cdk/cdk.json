@@ -1,8 +1,8 @@
 {
-  "app": "npx tsx src/index.ts",
+  "app": "pnpm exec tsx src/index.ts",
   "output": "cdk.out",
   "watch": {
     "include": ["src/**/*.ts", "test/**/*.ts"],
-    "exclude": ["README.md", "cdk*.json", "**/*.d.ts", "**/*.js", "tsconfig.json", "package*.json", "yarn.lock", "node_modules"]
+    "exclude": ["README.md", "cdk*.json", "**/*.d.ts", "**/*.js", "tsconfig.json", "package*.json", "pnpm-lock.yaml", "node_modules"]
   }
 }

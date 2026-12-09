@@ -7,7 +7,7 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   {
-    ignores: ['**/*.js', '**/*.d.ts', '**/*.generated.ts', 'node_modules/', 'coverage/', 'cdk.out/', 'lib/', '.yarn/'],
+    ignores: ['**/*.js', '**/*.d.ts', '**/*.generated.ts', 'node_modules/', 'coverage/', 'cdk.out/', 'lib/'],
   },
 
   // Registers the typescript parser and plugin without turning any rules on. Adopting

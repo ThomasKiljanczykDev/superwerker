@@ -1,6 +1,6 @@
 {
   "name": "superwerker-cdk",
-  "packageManager": "yarn@4.17.1",
+  "packageManager": "pnpm@12.28.0",
   "type": "module",
   "engines": {
     "node": ">=24"
@@ -9,7 +9,7 @@
     "synth": "cdk synth --version-reporting false",
     "test": "make test && tsc --noEmit && vitest run",
     "typecheck": "tsc --noEmit",
-    "publish-assets": "npx tsx src/scripts/publish-assets.ts",
+    "publish-assets": "tsx src/scripts/publish-assets.ts",
     "prepare": "cd .. && husky cdk/.husky",
     "lint": "eslint . --fix",
     "format": "prettier --write --ignore-unknown ."
@@ -22,6 +22,7 @@
     "@types/async-retry": "^1.4.9",
     "@types/node": "^24.10.1",
     "@vitest/coverage-v8": "^4.1.10",
+    "@vitest/expect": "4.1.10",
     "aws-sdk-client-mock": "^4.1.0",
     "aws-sdk-client-mock-jest": "^4.1.0",
     "chalk": "^5",
@@ -73,8 +74,5 @@
     "yaml": "^2.8.1"
   },
   "license": "Apache-2.0",
-  "version": "0.0.0",
-  "resolutions": {
-    "@vitest/expect": "4.1.10"
-  }
+  "version": "0.0.0"
 }

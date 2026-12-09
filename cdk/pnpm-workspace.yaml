@@ -1,0 +1,6 @@
+allowBuilds:
+  esbuild: true
+  unrs-resolver: true
+
+overrides:
+  "@vitest/expect": 4.1.10

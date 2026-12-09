@@ -34,7 +34,7 @@ const regions = process.env.NODE_ENV != 'development' ? REGIONS : REGIONS_DEV;
 const main = async () => {
   const assetManifestPath = path.resolve(import.meta.dirname, '..', '..', 'cdk.out', 'SuperwerkerStack.assets.json');
   for (const region of regions) {
-    const command = `AWS_REGION=${region} yarn cdk-assets publish -p ${assetManifestPath}`;
+    const command = `AWS_REGION=${region} pnpm exec cdk-assets publish -p ${assetManifestPath}`;
     console.log(command);
     await retry(
       async (_, attempt) => {
