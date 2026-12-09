@@ -12,7 +12,10 @@ const DETERMINISTIC: [RegExp, string][] = [
   [/Cannot read asset manifest|schema version mismatch|Invalid asset manifest/i, 'asset manifest / schema'],
   [/AccessDenied|not authorized to perform|UnauthorizedOperation|Forbidden/i, 'access denied'],
   [/NoSuchBucket|NoSuchKey|ResourceNotFound/i, 'missing resource'],
-  [/InvalidAccessKeyId|SignatureDoesNotMatch|ExpiredToken|InvalidClientTokenId|Could not load credentials|CredentialsProviderError/i, 'invalid credentials'],
+  [
+    /InvalidAccessKeyId|SignatureDoesNotMatch|ExpiredToken|InvalidClientTokenId|Could not load credentials|CredentialsProviderError/i,
+    'invalid credentials',
+  ],
   [/ValidationError|ValidationException|InvalidParameter|InvalidBucketName|MalformedXML|InvalidArgument/i, 'validation'],
   [/ENOENT|command not found/i, 'missing file or command'],
 ];

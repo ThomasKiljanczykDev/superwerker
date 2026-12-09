@@ -11,7 +11,7 @@ What is trimmed or changed compared to upstream:
 - `IncludeGuardDuty`, `IncludeSecurityHub` and `IncludeBackup` default to `No`. `IncludeBudget` and `IncludeServiceControlPolicies` stay `Yes`. The component code still exists.
 - The Prepare stack no longer creates a KMS key for Control Tower. A fresh install creates one on demand when `/superwerker/controltower/kms_key` is not set yet.
 - Toolchain: pnpm instead of yarn, Node.js 24 and Python 3.14 Lambda runtimes, vitest.
-- The S3 bucket for Lambda code and nested templates is configurable at synth time (`SUPERWERKER_ASSET_BUCKET` or `-c assetBucketName=...`, default is upstream's `superwerker-resources-${AWS::Region}`).
+- The S3 bucket for Lambda code and nested templates is configurable at synth time (`SUPERWERKER_ASSET_BUCKET` or `-c assetBucketName=...`, default is upstream's `superwerker-resources-${AWS::Region}`, which this fork does not publish to).
 - Releases are made by the fork's own workflow, not upstream's.
 
 Versions follow `v1.3.0-tk.N`: upstream version 1.3.0 plus the fork's counter.
@@ -35,7 +35,6 @@ Details and the required AWS setup are in [docs/fork-release.md](docs/fork-relea
 
 `upstream-main` is a pure mirror of `superwerker/superwerker` `main` (fast-forward only). It is merged into the fork's `main` with a merge commit. The fork never rebases `main`, because releases are pinned to tags.
 
-[![AWS Quick Start](https://badgen.net/badge/AWS/Quick%20Start/FF9900?1)](https://aws.amazon.com/quickstart/architecture/superwerker)
 [![kreuzwerker.de](https://badgen.net/badge/by/kreuzwerker/C62B3F?1)](https://kreuzwerker.de/post/introducing-superwerker)
 [![superluminar.io](https://badgen.net/badge/by/superluminar/ff3b61?1)](https://superluminar.io/2021/02/15/superwerker-kostenloser-schnellstart-in-die-aws-cloud/)
 [![MIT License](https://badgen.now.sh/badge/License/MIT/blue?1)](https://github.com/superwerker/superwerker/blob/master/LICENSE.md)
@@ -49,13 +48,7 @@ Details and the required AWS setup are in [docs/fork-release.md](docs/fork-relea
 [![Installation in a nutshell](https://i.vimeocdn.com/filter/overlay?src0=https%3A%2F%2Fi.vimeocdn.com%2Fvideo%2F1062388452_295x166.webp&src1=http%3A%2F%2Ff.vimeocdn.com%2Fp%2Fimages%2Fcrawler_play.png)](https://player.vimeo.com/video/513105990)
 
 
-There are two ways to install superwerker:
-
-[![GitHub Release](https://badgen.net/badge/Install/GitHub%20Release/purple?1)](https://github.com/superwerker/superwerker/releases) \
-_(the latest stable release - recommended)_
-
-[![AWS Quick Start](https://badgen.net/badge/Install/AWS%20Quick%20Start/FF9900?1)](https://aws.amazon.com/quickstart/architecture/superwerker) \
-_(currently slower release frequency)_
+Install from this fork's GitHub Releases, see [About this fork](#about-this-fork) and [docs/fork-release.md](docs/fork-release.md). Upstream's install channels (AWS Quick Start, its release bucket) are not used by this fork.
 
 ### Installation prerequisites
 
@@ -125,18 +118,7 @@ superwerker features can be activated individually. This enables a gradual roll-
 
 ### How do I receive updates?
 
-We plan to roll-out releases via GitHub releases. The update is then deployed via the current CloudFormation template. You can then perform the update according to the instructions below:
-
-1. Go to the AWS Console
-1. Navigate to the CloudFormation service
-1. Choose the superwerker stack
-1. Choose `Update`
-1. Choose `Replace current template`
-1. For `Amazon S3 URL`, copy the link to the latest version of the template e.g. "https://superwerker-release.s3.amazonaws.com/1.3.0/templates/superwerker.template.yaml", the latest version number can be found here: [Github Releases](https://github.com/superwerker/superwerker/releases)
-1. Click `Next`
-1. Click `Next`
-1. Click `Next` again
-1. Tick the boxes acknowledging that CloudFormation might create IAM resources such as Roles and Policies
+Releases are published as GitHub Releases of this fork. Upload the new release assets to your bucket as described in [About this fork](#about-this-fork), then update the CloudFormation stack with `Replace current template` and the new template URL. Review the change set and pass all parameters explicitly. See [docs/fork-release.md](docs/fork-release.md).
 
 ### Can I use superwerker for existing AWS set-ups?
 

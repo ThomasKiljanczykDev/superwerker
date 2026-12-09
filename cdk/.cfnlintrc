@@ -1,0 +1,7 @@
+templates:
+  - cdk.out/*.template.json
+ignore_checks:
+  # CDK adds a DependsOn on the execution role next to the GetAtt that already orders it.
+  - W3005
+  # RootMail nested stack declares TotalTimeToWireDNS but no resource reads it (src/stacks/rootmail.ts).
+  - W2001

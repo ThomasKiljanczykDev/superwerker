@@ -58,9 +58,10 @@ describe('lambda runtimes', () => {
   // rather than a resource, so the whole serialized template is searched.
   test('no unexpected runtime anywhere in the templates, including stackset bodies', () => {
     const found = allStacks.flatMap(([name, stack]) =>
-      [...JSON.stringify(Template.fromStack(stack).toJSON()).matchAll(/(?:nodejs[\d.]+x|python[\d.]+)/g)].map(
-        (match): [string, string] => [name, match[0]],
-      ),
+      [...JSON.stringify(Template.fromStack(stack).toJSON()).matchAll(/(?:nodejs[\d.]+x|python[\d.]+)/g)].map((match): [string, string] => [
+        name,
+        match[0],
+      ]),
     );
 
     expect(found.length).toBeGreaterThan(0);

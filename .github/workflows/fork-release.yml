@@ -79,7 +79,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          pip install cfn-flip
+          pip install cfn-flip==1.3.0
           pnpm install --frozen-lockfile
         working-directory: cdk
 
@@ -121,6 +121,7 @@ jobs:
       # third party can substitute their own bucket (scripts/upload-release-assets.sh).
       - name: Synth with placeholder bucket and package
         run: |
+          mkdir -p ../release-dist/assets
           pnpm exec cdk synth --version-reporting false --output cdk.out.release
           cfn-flip cdk.out.release/SuperwerkerStack.template.json ../release-dist/superwerker.template.yaml
           pnpm exec tsx src/scripts/package-assets.ts cdk.out.release ../release-dist/assets
@@ -132,13 +133,21 @@ jobs:
 
       - name: Create GitHub release
         run: |
-          gh release create "v${SUPERWERKER_VERSION}" \
-            --target "$GITHUB_SHA" \
-            --title "v${SUPERWERKER_VERSION}" \
-            --generate-notes \
-            release-dist/superwerker.template.yaml \
-            release-dist/superwerker-assets.tar.gz \
+          files=(
+            release-dist/superwerker.template.yaml
+            release-dist/superwerker-assets.tar.gz
             "release-dist/assets/${SUPERWERKER_VERSION}"/*.zip
+          )
+          # Re-run of a version whose release exists: replace its files instead of failing.
+          if gh release view "v${SUPERWERKER_VERSION}" >/dev/null 2>&1; then
+            gh release upload "v${SUPERWERKER_VERSION}" --clobber "${files[@]}"
+          else
+            gh release create "v${SUPERWERKER_VERSION}" \
+              --target "$GITHUB_SHA" \
+              --title "v${SUPERWERKER_VERSION}" \
+              --generate-notes \
+              "${files[@]}"
+          fi
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SUPERWERKER_VERSION: ${{ steps.version.outputs.version }}

@@ -7,7 +7,7 @@ Use the `cdk-bootstrap.py` to create the S3 buckets in each region. Please be aw
 
 There is one more bucket called `superwerker-release` that stores the main root superwerker template and which references the nested templates. This one is created manually.
 
-The publishing of new versions is done via the `release.yml` Github action automatically.
+The publishing of new versions is done via the `fork-release.yml` Github action automatically.
 
 # Run cdk-bootsrap.py
 

@@ -3,9 +3,9 @@ import {
   CreatePolicyCommand,
   DeletePolicyCommand,
   DetachPolicyCommand,
-  paginateListPolicies,
   ListRootsCommand,
   OrganizationsClient,
+  paginateListPolicies,
   PolicyType,
   UpdatePolicyCommand,
 } from '@aws-sdk/client-organizations';

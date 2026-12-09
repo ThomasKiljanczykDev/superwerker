@@ -13,6 +13,8 @@
     "publish-assets": "tsx src/scripts/publish-assets.ts",
     "prepare": "cd .. && husky cdk/.husky",
     "lint": "eslint . --fix",
+    "lint:check": "eslint . && prettier --check \"{src,test}/**/*.ts\"",
+    "lint:cfn": "cfn-lint",
     "format": "prettier --write --ignore-unknown ."
   },
   "devDependencies": {
