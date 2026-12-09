@@ -11,8 +11,6 @@ import {
 import { CloudFormationCustomResourceCreateEvent, Context } from 'aws-lambda';
 import { mockClient } from 'aws-sdk-client-mock';
 
-import 'aws-sdk-client-mock-jest/vitest';
-
 import { handler } from '../../src/functions/service-control-policies-root';
 
 const organizationClientMock = mockClient(OrganizationsClient);
@@ -190,8 +188,8 @@ describe('service control policies', () => {
       Roots: [],
     });
 
-    try {
-      await handler(
+    await expect(
+      handler(
         {
           RequestType: 'Create',
           ResourceProperties: {
@@ -200,10 +198,8 @@ describe('service control policies', () => {
           },
         } as unknown as CloudFormationCustomResourceCreateEvent,
         {} as Context,
-      );
-    } catch (e) {
-      expect(e).toMatchObject(new Error('No root account found in the organization'));
-    }
+      ),
+    ).rejects.toThrow('No root account found in the organization');
   });
 
   it('no matching policy found', async () => {
@@ -227,8 +223,8 @@ describe('service control policies', () => {
       },
     });
 
-    try {
-      await handler(
+    await expect(
+      handler(
         {
           RequestType: 'Update',
           ResourceProperties: {
@@ -237,10 +233,8 @@ describe('service control policies', () => {
           },
         } as unknown as CloudFormationCustomResourceCreateEvent,
         {} as Context,
-      );
-    } catch (e) {
-      expect(e).toMatchObject(new Error('No SCP Policy found for the name: mock-scp-name'));
-    }
+      ),
+    ).rejects.toThrow('No SCP Policy found for the name: mock-scp-name');
   });
 
   it('delete failed for scp when DetachPolicyCommand fails', async () => {
@@ -266,8 +260,8 @@ describe('service control policies', () => {
     organizationClientMock.on(DetachPolicyCommand).rejects(new Error('PolicyNotAttachedException'));
     organizationClientMock.on(DeletePolicyCommand).resolves({});
 
-    try {
-      await handler(
+    await expect(
+      handler(
         {
           RequestType: 'Delete',
           ResourceProperties: {
@@ -275,10 +269,8 @@ describe('service control policies', () => {
           },
         } as unknown as CloudFormationCustomResourceCreateEvent,
         {} as Context,
-      );
-    } catch (e) {
-      expect(e).toMatchObject(new Error('PolicyNotAttachedException'));
-    }
+      ),
+    ).rejects.toThrow('PolicyNotAttachedException');
   });
 
   it('fails Create without a policy property before touching Organizations', async () => {

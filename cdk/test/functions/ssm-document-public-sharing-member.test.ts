@@ -3,8 +3,6 @@ import { createRequire } from 'module';
 import type { SSMClient as SSMClientType, UpdateServiceSettingCommand as UpdateServiceSettingCommandType } from '@aws-sdk/client-ssm';
 import { mockClient } from 'aws-sdk-client-mock';
 
-import 'aws-sdk-client-mock-jest/vitest';
-
 // The handler is CommonJS and loads the SDK's CommonJS build, which is the one the mock has to patch.
 const require = createRequire(import.meta.url);
 const { SSMClient, UpdateServiceSettingCommand } = require('@aws-sdk/client-ssm') as {
