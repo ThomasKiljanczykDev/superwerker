@@ -1,53 +1,53 @@
 # https://docs.github.com/en/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
 version: 2
 updates:
-  - package-ecosystem: "github-actions"
-    directory: "/"
+  - package-ecosystem: 'github-actions'
+    directory: '/'
     schedule:
-      interval: "weekly"
+      interval: 'weekly'
     groups:
       github-actions:
         patterns:
-          - "*"
-  - package-ecosystem: "npm"
-    directory: "/cdk"
+          - '*'
+  - package-ecosystem: 'npm'
+    directory: '/cdk'
     schedule:
-      interval: "weekly"
+      interval: 'weekly'
     groups:
       aws-sdk:
         patterns:
-          - "@aws-sdk/*"
+          - '@aws-sdk/*'
       cdk:
         patterns:
-          - "aws-cdk"
-          - "aws-cdk-lib"
-          - "cdk-assets"
+          - 'aws-cdk'
+          - 'aws-cdk-lib'
+          - 'cdk-assets'
       typescript-eslint:
         patterns:
-          - "typescript-eslint"
-          - "@typescript-eslint/*"
+          - 'typescript-eslint'
+          - '@typescript-eslint/*'
       development:
-        dependency-type: "development"
+        dependency-type: 'development'
         update-types:
-          - "minor"
-          - "patch"
+          - 'minor'
+          - 'patch'
     ignore:
       # typescript-eslint peers typescript <6.1.0.
-      - dependency-name: "typescript"
-        versions: [">=6.1"]
+      - dependency-name: 'typescript'
+        versions: ['>=6.1']
     open-pull-requests-limit: 5
-  - package-ecosystem: "npm"
-    directory: "/cleanup/close-org-accounts-cdk"
+  - package-ecosystem: 'npm'
+    directory: '/cleanup/close-org-accounts-cdk'
     schedule:
-      interval: "weekly"
+      interval: 'weekly'
     groups:
       cdk:
         patterns:
-          - "aws-cdk"
-          - "aws-cdk-lib"
+          - 'aws-cdk'
+          - 'aws-cdk-lib'
       development:
-        dependency-type: "development"
+        dependency-type: 'development'
         update-types:
-          - "minor"
-          - "patch"
+          - 'minor'
+          - 'patch'
     open-pull-requests-limit: 5
