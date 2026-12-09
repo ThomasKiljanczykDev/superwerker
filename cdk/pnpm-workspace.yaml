@@ -3,4 +3,4 @@ allowBuilds:
   unrs-resolver: true
 
 overrides:
-  "@vitest/expect": 4.1.10
+  "@vitest/expect": 4.1.12
