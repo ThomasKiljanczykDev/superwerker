@@ -7,6 +7,8 @@ import * as lambda from 'aws-cdk-lib/aws-lambda-nodejs';
 import * as cr from 'aws-cdk-lib/custom-resources';
 import { Construct } from 'constructs';
 
+import { functionLogGroup } from './function-log-group';
+
 interface PrepareAccountProps {
   readonly orgCreatedSignal: string;
   readonly controlTowerVersionParameter: string;
@@ -58,9 +60,11 @@ class PrepareAccountProvider extends Construct {
     super(scope, id);
 
     this.provider = new cr.Provider(this, 'prepare-account-provider', {
+      logGroup: functionLogGroup(this, 'prepare-account-provider-logs'),
       onEventHandler: new lambda.NodejsFunction(this, 'prepare-account-on-event', {
         entry: path.join(import.meta.dirname, '..', 'functions', 'prepare-account.ts'),
         runtime: Runtime.NODEJS_24_X,
+        logGroup: functionLogGroup(this, 'prepare-account-on-event-logs'),
         timeout: Duration.seconds(60),
         initialPolicy: [
           new iam.PolicyStatement({

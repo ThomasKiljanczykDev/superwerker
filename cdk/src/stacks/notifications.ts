@@ -17,6 +17,8 @@ import { ArnPrincipal } from 'aws-cdk-lib/aws-iam';
 import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
 import { Construct } from 'constructs';
 
+import { functionLogGroup } from '../constructs/function-log-group';
+
 export class NotificationsStack extends NestedStack {
   constructor(scope: Construct, id: string, props: NestedStackProps) {
     super(scope, id, props);
@@ -37,6 +39,7 @@ export class NotificationsStack extends NestedStack {
       entry: path.join(import.meta.dirname, '..', 'functions', 'notification-opsitem-created.ts'),
       handler: 'handler',
       runtime: lambda.Runtime.NODEJS_24_X,
+      logGroup: functionLogGroup(this, 'NotificationOpsItemCreatedLogs'),
       timeout: Duration.seconds(30),
       environment: {
         TOPIC_ARN: notificationTopic.topicArn,

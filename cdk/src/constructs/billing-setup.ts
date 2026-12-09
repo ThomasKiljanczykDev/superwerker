@@ -6,6 +6,8 @@ import { Runtime } from 'aws-cdk-lib/aws-lambda';
 import * as cr from 'aws-cdk-lib/custom-resources';
 import { Construct } from 'constructs';
 
+import { functionLogGroup } from './function-log-group';
+
 export class BillingSetup extends Construct {
   public billingSetupFn: PythonFunction;
   constructor(scope: Construct, id: string) {
@@ -39,6 +41,7 @@ class BillingSetupProvider extends Construct {
       entry: path.join(import.meta.dirname, '..', 'functions', 'billing-setup'),
       handler: 'handler',
       runtime: Runtime.PYTHON_3_14,
+      logGroup: functionLogGroup(this, 'billing-setup-on-event-logs'),
       timeout: Duration.seconds(30),
       bundling: {
         assetExcludes: ['__pycache__', 'tests', '.pytest_cache', '.venv'],
@@ -48,6 +51,7 @@ class BillingSetupProvider extends Construct {
 
     this.provider = new cr.Provider(this, 'billing-setup-provider', {
       onEventHandler: billingSetupFn,
+      logGroup: functionLogGroup(this, 'billing-setup-provider-logs'),
     });
   }
 }

@@ -569,6 +569,9 @@ exports[`templates > SuperwerkerStack matches snapshot 1`] = `
         "LoggingConfig": {
           "ApplicationLogLevel": "FATAL",
           "LogFormat": "JSON",
+          "LogGroup": {
+            "Ref": "superwerkergenerateemailaddressprovidergenerateemailaddressproviderlogs7DA32044",
+          },
         },
         "Role": {
           "Fn::GetAtt": [
@@ -677,6 +680,11 @@ exports[`templates > SuperwerkerStack matches snapshot 1`] = `
           "S3Key": "ASSET_HASH.zip",
         },
         "Handler": "index.handler",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "superwerkergenerateemailaddressprovidergenerateemailaddressoneventlogs82FB80EC",
+          },
+        },
         "Role": {
           "Fn::GetAtt": [
             "superwerkergenerateemailaddressprovidergenerateemailaddressoneventServiceRoleC486FCF1",
@@ -743,6 +751,22 @@ exports[`templates > SuperwerkerStack matches snapshot 1`] = `
         ],
       },
       "Type": "AWS::IAM::Policy",
+    },
+    "superwerkergenerateemailaddressprovidergenerateemailaddressoneventlogs82FB80EC": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "RetentionInDays": 30,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "superwerkergenerateemailaddressprovidergenerateemailaddressproviderlogs7DA32044": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "RetentionInDays": 30,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
     },
   },
   "Rules": {
@@ -2664,6 +2688,11 @@ exports[`templates > SuperwerkerStack/Billing matches snapshot 1`] = `
           },
         },
         "Handler": "index.handler",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "superwerkerbillingsetupproviderbillingsetuponeventlogsC67762A2",
+          },
+        },
         "Role": {
           "Fn::GetAtt": [
             "superwerkerbillingsetupproviderbillingsetuponeventServiceRole16C180D9",
@@ -2706,6 +2735,22 @@ exports[`templates > SuperwerkerStack/Billing matches snapshot 1`] = `
       },
       "Type": "AWS::IAM::Role",
     },
+    "superwerkerbillingsetupproviderbillingsetuponeventlogsC67762A2": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "RetentionInDays": 30,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "superwerkerbillingsetupproviderbillingsetupproviderlogs204FA01C": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "RetentionInDays": 30,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
     "superwerkerbillingsetupproviderframeworkonEvent818A091F": {
       "DependsOn": [
         "superwerkerbillingsetupproviderframeworkonEventServiceRoleDefaultPolicyD2094FD3",
@@ -2733,6 +2778,9 @@ exports[`templates > SuperwerkerStack/Billing matches snapshot 1`] = `
         "LoggingConfig": {
           "ApplicationLogLevel": "FATAL",
           "LogFormat": "JSON",
+          "LogGroup": {
+            "Ref": "superwerkerbillingsetupproviderbillingsetupproviderlogs204FA01C",
+          },
         },
         "Role": {
           "Fn::GetAtt": [
@@ -3301,6 +3349,9 @@ exports[`templates > SuperwerkerStack/ControlTower matches snapshot 1`] = `
         "LoggingConfig": {
           "ApplicationLogLevel": "FATAL",
           "LogFormat": "JSON",
+          "LogGroup": {
+            "Ref": "superwerkersuperwerkerbootstrapprovidersuperwerkerbootstrapproviderlogsBF2D9712",
+          },
         },
         "Role": {
           "Fn::GetAtt": [
@@ -3396,6 +3447,14 @@ exports[`templates > SuperwerkerStack/ControlTower matches snapshot 1`] = `
       },
       "Type": "AWS::IAM::Policy",
     },
+    "superwerkersuperwerkerbootstrapprovidersuperwerkerbootstrapproviderlogsBF2D9712": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "RetentionInDays": 30,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
     "superwerkersuperwerkerbootstrapprovidersuperwerkerbootstrapprovideronevent83FC5BFC": {
       "DependsOn": [
         "superwerkersuperwerkerbootstrapprovidersuperwerkerbootstrapprovideroneventServiceRoleDefaultPolicyA6990366",
@@ -3409,6 +3468,11 @@ exports[`templates > SuperwerkerStack/ControlTower matches snapshot 1`] = `
           "S3Key": "ASSET_HASH.zip",
         },
         "Handler": "index.handler",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "superwerkersuperwerkerbootstrapprovidersuperwerkerbootstrapprovideroneventlogs6F8831F8",
+          },
+        },
         "Role": {
           "Fn::GetAtt": [
             "superwerkersuperwerkerbootstrapprovidersuperwerkerbootstrapprovideroneventServiceRole3264DD2B",
@@ -3489,6 +3553,14 @@ exports[`templates > SuperwerkerStack/ControlTower matches snapshot 1`] = `
         ],
       },
       "Type": "AWS::IAM::Policy",
+    },
+    "superwerkersuperwerkerbootstrapprovidersuperwerkerbootstrapprovideroneventlogs6F8831F8": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "RetentionInDays": 30,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
     },
   },
 }
@@ -4168,6 +4240,11 @@ exports[`templates > SuperwerkerStack/Notifications matches snapshot 1`] = `
           },
         },
         "Handler": "index.handler",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "NotificationOpsItemCreatedLogs83DA287D",
+          },
+        },
         "Role": {
           "Fn::GetAtt": [
             "NotificationOpsItemCreatedServiceRoleEC35EB70",
@@ -4178,6 +4255,14 @@ exports[`templates > SuperwerkerStack/Notifications matches snapshot 1`] = `
         "Timeout": 30,
       },
       "Type": "AWS::Lambda::Function",
+    },
+    "NotificationOpsItemCreatedLogs83DA287D": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "RetentionInDays": 30,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
     },
     "NotificationOpsItemCreatedRule8585DE8A": {
       "Properties": {
@@ -4392,6 +4477,9 @@ exports[`templates > SuperwerkerStack/Prepare matches snapshot 1`] = `
         "LoggingConfig": {
           "ApplicationLogLevel": "FATAL",
           "LogFormat": "JSON",
+          "LogGroup": {
+            "Ref": "superwerkerprepareaccountproviderprepareaccountproviderlogs23F538D1",
+          },
         },
         "Role": {
           "Fn::GetAtt": [
@@ -4500,6 +4588,11 @@ exports[`templates > SuperwerkerStack/Prepare matches snapshot 1`] = `
           "S3Key": "ASSET_HASH.zip",
         },
         "Handler": "index.handler",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "superwerkerprepareaccountproviderprepareaccountoneventlogs4E5452E9",
+          },
+        },
         "Role": {
           "Fn::GetAtt": [
             "superwerkerprepareaccountproviderprepareaccountoneventServiceRoleD9C15C36",
@@ -4589,6 +4682,22 @@ exports[`templates > SuperwerkerStack/Prepare matches snapshot 1`] = `
         ],
       },
       "Type": "AWS::IAM::Policy",
+    },
+    "superwerkerprepareaccountproviderprepareaccountoneventlogs4E5452E9": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "RetentionInDays": 30,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "superwerkerprepareaccountproviderprepareaccountproviderlogs23F538D1": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "RetentionInDays": 30,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
     },
   },
 }
@@ -7382,6 +7491,9 @@ exports[`templates > SuperwerkerStack/ServiceControlPolicies matches snapshot 1`
         "LoggingConfig": {
           "ApplicationLogLevel": "FATAL",
           "LogFormat": "JSON",
+          "LogGroup": {
+            "Ref": "superwerkerservicecontrolpolicyrootproviderservicecontrolpolicyrootproviderlogs35464A95",
+          },
         },
         "Role": {
           "Fn::GetAtt": [
@@ -7490,6 +7602,11 @@ exports[`templates > SuperwerkerStack/ServiceControlPolicies matches snapshot 1`
           "S3Key": "ASSET_HASH.zip",
         },
         "Handler": "index.handler",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "superwerkerservicecontrolpolicyrootproviderservicecontrolpolicyrootoneventlogs4E2C2EB5",
+          },
+        },
         "Role": {
           "Fn::GetAtt": [
             "superwerkerservicecontrolpolicyrootproviderservicecontrolpolicyrootoneventServiceRoleE4405D40",
@@ -7560,6 +7677,22 @@ exports[`templates > SuperwerkerStack/ServiceControlPolicies matches snapshot 1`
         ],
       },
       "Type": "AWS::IAM::Role",
+    },
+    "superwerkerservicecontrolpolicyrootproviderservicecontrolpolicyrootoneventlogs4E2C2EB5": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "RetentionInDays": 30,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "superwerkerservicecontrolpolicyrootproviderservicecontrolpolicyrootproviderlogs35464A95": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "RetentionInDays": 30,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
     },
   },
 }

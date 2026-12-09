@@ -7,6 +7,8 @@ import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
 import { Provider } from 'aws-cdk-lib/custom-resources';
 import { Construct } from 'constructs';
 
+import { functionLogGroup } from '../constructs/function-log-group';
+
 export class ServiceControlPoliciesStack extends NestedStack {
   constructor(scope: Construct, id: string, props: NestedStackProps) {
     super(scope, id, props);
@@ -37,6 +39,7 @@ class ServiceControlPolicyRootProvider extends Construct {
     const scpRootFn = new NodejsFunction(this, 'service-control-policy-root-on-event', {
       entry: path.join(import.meta.dirname, '..', 'functions', 'service-control-policies-root.ts'),
       runtime: Runtime.NODEJS_24_X,
+      logGroup: functionLogGroup(this, 'service-control-policy-root-on-event-logs'),
       initialPolicy: [
         new PolicyStatement({
           effect: Effect.ALLOW,
@@ -57,6 +60,7 @@ class ServiceControlPolicyRootProvider extends Construct {
 
     this.provider = new Provider(this, 'service-control-policy-root-provider', {
       onEventHandler: scpRootFn,
+      logGroup: functionLogGroup(this, 'service-control-policy-root-provider-logs'),
     });
   }
 }
