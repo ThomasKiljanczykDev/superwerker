@@ -6,9 +6,10 @@ on:
 
 jobs:
   stale:
+    if: github.repository == 'superwerker/superwerker'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/stale@v9
+      - uses: actions/stale@v10
         with:
           days-before-stale: 60
           days-before-close: 5

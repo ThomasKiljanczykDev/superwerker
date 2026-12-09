@@ -5,13 +5,13 @@ All CDK code resides in the folder `cdk/`.
 
 # Typescript development
 
-We are using yarn as package manager.
+We are using pnpm as package manager (pinned via `packageManager`; run `corepack enable`).
 
-`yarn install`
+`pnpm install`
 
 Run tests.
 
-`yarn test`
+`pnpm test`
 
 Debug Tests using Visual Studio Code.
 

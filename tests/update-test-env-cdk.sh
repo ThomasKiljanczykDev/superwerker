@@ -8,11 +8,11 @@ git_long_commit_hash=$(git rev-parse HEAD)
 
 
 TEMPLATE_PREFIX=build/${git_long_commit_hash}
-# used in 'yarn synth'
+# used in 'pnpm synth'
 export SUPERWERKER_VERSION=${git_long_commit_hash}
 
 cd ${SCRIPT_DIR}/../cdk
-yarn synth
+pnpm synth
 
 # if you have to assume a role in the 'SuperwerkerTestMaster' AWS account
 if [ -n "${ROLE_TO_ASSUME}" ]; then
@@ -27,9 +27,9 @@ else
 fi
 
 # as the script needs to have the AWS_ACCESS_KEY_ID etc. to be set
-yarn publish-assets
+pnpm publish-assets
 
-# from buildspec.yaml an we use the same credentials like for 'yarn publish-assets'
+# from buildspec.yaml an we use the same credentials like for 'pnpm publish-assets'
 aws s3 cp ${SCRIPT_DIR}/../cdk/cdk.out/SuperwerkerStack.template.json s3://superwerker-deployment/${TEMPLATE_PREFIX}/templates/superwerker.template.yaml
 aws s3 cp ${SCRIPT_DIR}/../cdk/cdk.out/SuperwerkerStack.template.json s3://superwerker-deployment/${TEMPLATE_PREFIX}/templates/
 

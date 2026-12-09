@@ -28,17 +28,17 @@ curl -s https://api.github.com/users/<your-GitHub-handle> | jq '.id'
 
 
 ### Software
-- NodeLTS, which is now 16 and `yarn`
+- Node 24+ and `pnpm` (via `corepack enable`)
 - `python` and `virtualenv`
 - `Firefox` with the [container plugin](https://addons.mozilla.org/en-US/firefox/addon/multi-account-containers/)
 ```sh
-brew install node@16 yarn
+brew install node && corepack enable
 brew install virtualenv python@3.11
 brew install --cask firefox
 ```
 
 For validating the commit message we use [husky](https://typicode.github.io/husky/#/) and [commitlint](https://commitlint.js.org/#/).a
-You don't need to set up anything, just run `cd cdk && yarn`. The hooks will install itself.
+You don't need to set up anything, just run `cd cdk && pnpm install`. The hooks will install itself.
 
 ### AWS config
 
@@ -146,7 +146,7 @@ SOURCE_PROFILE=YourSandboxAdmin \
 
 #### Run tests
 
-This runs the python **integration** tests. Also run `yarn test` before for the unit tests (Note: they do not include the python tests for the functions)
+This runs the python **integration** tests. Also run `pnpm test` before for the unit tests (Note: they do not include the python tests for the functions)
 
 ```bash
 cd tests
@@ -201,7 +201,7 @@ We do not have local git hooks for this repository, however we ensure the correc
 To release a new version from `superwerker`
 1. go to the [release action](https://github.com/superwerker/superwerker/actions/workflows/release.yml)
 2. presse `Run workflow` on the right-hand side and select the desired branch, which should be `main`
-3. :exclamation: If the workflow fails, e.g. while published the assets via `yarn publish-assets`, because an AWS region is not available, then do the following steps
+3. :exclamation: If the workflow fails, e.g. while published the assets via `pnpm publish-assets`, because an AWS region is not available, then do the following steps
    1. Delete the correspoing [git tag](https://github.com/superwerker/superwerker/tags) in GitHub
    2. and the corresponding [GitHub release](https:/*/github.com/superwerker/superwerker/releases) via the *trash* symbol.
    3. And re-run from Step 1.

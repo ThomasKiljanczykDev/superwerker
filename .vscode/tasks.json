@@ -2,10 +2,11 @@
 	"version": "2.0.0",
 	"tasks": [
 		{
-            "command": "npx",
+            "command": "pnpm",
             "label": "tsc",
             "type": "shell",
             "args": [
+				"exec",
 				"tsc",
                 "-w",
                 "-p",

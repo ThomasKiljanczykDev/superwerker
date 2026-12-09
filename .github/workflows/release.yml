@@ -9,14 +9,27 @@ permissions:
 
 jobs:
   build:
+    if: github.repository == 'superwerker/superwerker'
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          package_json_file: cdk/package.json
+
+      - name: Set up node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: cdk/pnpm-lock.yaml
 
       - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@v6
         with:
           aws-region: eu-central-1
           role-to-assume: ${{ secrets.AWS_RELEASE_ROLE }}
@@ -37,12 +50,11 @@ jobs:
         if: steps.semantic.outputs.new_release_published == 'true'
         run: |
           pip install cfn-flip
-          yarn global add aws-cdk
-          yarn
-          yarn test
-          yarn synth
+          pnpm install --frozen-lockfile
+          pnpm test
+          pnpm synth
           cat cdk.out/SuperwerkerStack.assets.json
-          yarn publish-assets
+          pnpm publish-assets
           cfn-flip cdk.out/SuperwerkerStack.template.json cdk.out/superwerker.template.yaml
           aws s3 cp cdk.out/superwerker.template.yaml s3://superwerker-release/${SUPERWERKER_VERSION}/templates/
           aws s3 cp cdk.out/SuperwerkerStack.template.json s3://superwerker-release/${SUPERWERKER_VERSION}/templates/

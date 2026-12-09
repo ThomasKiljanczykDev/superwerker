@@ -1,17 +1,16 @@
 import { CfnCondition, CfnParameter, CfnStack, Fn, Stack, StackProps } from 'aws-cdk-lib';
 import { Construct } from 'constructs';
+
+import { GenerateEmailAddress } from '../constructs/generate-email-address';
 import { BackupStack } from './backup';
-import { BillingStack } from './billing';
 import { BudgetStack } from './budget';
 import { ControlTowerStack } from './control-tower';
 import { GuardDutyStack } from './guardduty';
-import { LivingDocumentationStack } from './living-documentation';
 import { NotificationsStack } from './notifications';
 import { PrepareStack } from './prepare';
 import { RootmailStack } from './rootmail';
 import { SecurityHubStack } from './security-hub';
 import { ServiceControlPoliciesStack } from './sevice-control-policies';
-import { GenerateEmailAddress } from '../constructs/generate-email-address';
 
 export interface SuperwerkerStackProps extends StackProps {
   readonly version?: string;
@@ -67,21 +66,21 @@ export class SuperwerkerStack extends Stack {
       type: 'String',
       description: 'Enable Amazon GuardDuty',
       allowedValues: ['Yes', 'No'],
-      default: 'Yes',
+      default: 'No',
     });
 
     const includeSecurityHub = new CfnParameter(this, 'IncludeSecurityHub', {
       type: 'String',
       description: 'Enable AWS Security Hub',
       allowedValues: ['Yes', 'No'],
-      default: 'Yes',
+      default: 'No',
     });
 
     const includeBackup = new CfnParameter(this, 'IncludeBackup', {
       type: 'String',
       description: 'Enable automated backups',
       allowedValues: ['Yes', 'No'],
-      default: 'Yes',
+      default: 'No',
     });
 
     const includeServiceControlPolicies = new CfnParameter(this, 'IncludeServiceControlPolicies', {
@@ -131,16 +130,6 @@ export class SuperwerkerStack extends Stack {
     });
     (controlTowerStack.node.defaultChild as CfnStack).overrideLogicalId('ControlTower');
     controlTowerStack.addDependency(prepareStack);
-
-    // LivingDocumentation
-    const livingDocumentationStack = new LivingDocumentationStack(this, 'LivingDocumentation', {
-      parameters: {
-        SuperwerkerDomain: `${subdomain.value.toString()}.${domain.value.toString()}`,
-        PropagationParamName: SuperwerkerStack.PROPAGATION_PARAM_NAME,
-        HostedZoneParamName: SuperwerkerStack.HOSTEDZONE_PARAM_NAME,
-      },
-    });
-    (livingDocumentationStack.node.defaultChild as CfnStack).overrideLogicalId('LivingDocumentation');
 
     /**
      * optional components
@@ -206,19 +195,9 @@ export class SuperwerkerStack extends Stack {
       expression: Fn.conditionEquals(includeServiceControlPolicies, 'Yes'),
     });
     serviceControlPoliciesCondition.overrideLogicalId('IncludeServiceControlPolicies');
-    const serviceControlPoliciesStack = new ServiceControlPoliciesStack(this, 'ServiceControlPolicies', {
-      parameters: {
-        IncludeBackup: includeBackup.value.toString(),
-        IncludeSecurityHub: includeSecurityHub.value.toString(),
-      },
-    });
+    const serviceControlPoliciesStack = new ServiceControlPoliciesStack(this, 'ServiceControlPolicies', {});
     serviceControlPoliciesStack.addDependency(controlTowerStack);
     (serviceControlPoliciesStack.node.defaultChild as CfnStack).overrideLogicalId('ServiceControlPolicies');
     (serviceControlPoliciesStack.node.defaultChild as CfnStack).cfnOptions.condition = serviceControlPoliciesCondition;
-
-    // Billing
-    const billingStack = new BillingStack(this, 'Billing', {});
-    billingStack.addDependency(controlTowerStack);
-    (billingStack.node.defaultChild as CfnStack).overrideLogicalId('Billing');
   }
 }

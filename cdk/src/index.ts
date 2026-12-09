@@ -1,5 +1,6 @@
 import { App, Aspects, CliCredentialsStackSynthesizer, Stack } from 'aws-cdk-lib';
 import { AwsSolutionsChecks, NagSuppressions } from 'cdk-nag';
+
 import { SuperwerkerStack } from './stacks/superwerker';
 
 const app = new App();
@@ -9,10 +10,21 @@ Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
 
 const superwerkerVersion = process.env.SUPERWERKER_VERSION || '0.0.0-DEVELOPMENT';
 
+// Lambda code and nested templates must be readable from the bucket in the stack's region, so a
+// bucket shared by several regions needs ${AWS::Region} in its name. A literal name pins the
+// stack to that bucket's region. Context takes precedence over the environment variable.
+const customAssetBucketName: string | undefined = app.node.tryGetContext('assetBucketName') || process.env.SUPERWERKER_ASSET_BUCKET;
+const assetBucketName: string = customAssetBucketName || 'superwerker-resources-${AWS::Region}';
+
+// A development version with a real bucket would publish a template whose asset keys never get uploaded by a release.
+if (customAssetBucketName && superwerkerVersion === '0.0.0-DEVELOPMENT') {
+  throw new Error('SUPERWERKER_VERSION must be set when an asset bucket is configured');
+}
+
 const superwerkerStack = new SuperwerkerStack(app, 'SuperwerkerStack', {
   version: superwerkerVersion,
   synthesizer: new CliCredentialsStackSynthesizer({
-    fileAssetsBucketName: 'superwerker-resources-${AWS::Region}',
+    fileAssetsBucketName: assetBucketName,
     bucketPrefix: `${superwerkerVersion}/`,
   }),
 });

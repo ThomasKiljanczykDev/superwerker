@@ -1,11 +1,14 @@
 import * as path from 'path';
+
 import { Arn, CustomResource, Stack } from 'aws-cdk-lib';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import { Runtime } from 'aws-cdk-lib/aws-lambda';
 import * as lambda from 'aws-cdk-lib/aws-lambda-nodejs';
 import * as cr from 'aws-cdk-lib/custom-resources';
 import { Construct } from 'constructs';
+
 import { ATTR_EMAIL } from '../functions/generate-mail-address';
+import { functionLogGroup } from './function-log-group';
 
 export class SuperwerkerBootstrap extends Construct {
   public readonly email: string;
@@ -38,9 +41,11 @@ class SuperwerkerBootstrapProvider extends Construct {
     super(scope, id);
 
     this.provider = new cr.Provider(this, 'superwerker-bootstrap-provider', {
+      logGroup: functionLogGroup(this, 'superwerker-bootstrap-provider-logs'),
       onEventHandler: new lambda.NodejsFunction(this, 'superwerker-bootstrap-provider-on-event', {
-        entry: path.join(__dirname, '..', 'functions', 'superwerker-bootstrap-function.ts'),
-        runtime: Runtime.NODEJS_20_X,
+        entry: path.join(import.meta.dirname, '..', 'functions', 'superwerker-bootstrap-function.ts'),
+        runtime: Runtime.NODEJS_24_X,
+        logGroup: functionLogGroup(this, 'superwerker-bootstrap-provider-on-event-logs'),
         initialPolicy: [
           new iam.PolicyStatement({
             resources: [

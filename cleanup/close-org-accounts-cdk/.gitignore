@@ -9,3 +9,5 @@ cdk.out
 /lambda/__pycache__
 /*/__pycache__/*
 /lambda/event.json
+
+.pnpm-store/

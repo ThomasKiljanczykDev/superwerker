@@ -1,10 +1,19 @@
+import { CreateKeyCommand, EnableKeyRotationCommand, KMSClient } from '@aws-sdk/client-kms';
 import {
-  OrganizationsClient,
+  AlreadyInOrganizationException,
   CreateOrganizationCommand,
   CreateOrganizationCommandOutput,
-  AlreadyInOrganizationException,
+  OrganizationsClient,
 } from '@aws-sdk/client-organizations';
-import { SSMClient, PutParameterCommand, ParameterType, PutParameterCommandOutput, ParameterAlreadyExists } from '@aws-sdk/client-ssm';
+import {
+  GetParameterCommand,
+  ParameterAlreadyExists,
+  ParameterNotFound,
+  ParameterType,
+  PutParameterCommand,
+  PutParameterCommandOutput,
+  SSMClient,
+} from '@aws-sdk/client-ssm';
 import { CdkCustomResourceEvent, CdkCustomResourceResponse, Context } from 'aws-lambda';
 import axios from 'axios';
 
@@ -22,7 +31,6 @@ export async function handler(event: CdkCustomResourceEvent, _context: Context):
   const controlTowerVersionParameterName = event.ResourceProperties.CONTROL_TOWER_VERSION_PARAMETER;
   const controlTowerRegionsParameterName = event.ResourceProperties.CONTROL_TOWER_REGIONS_PARAMETER;
   const controlTowerKmsKeyParameterName = event.ResourceProperties.CONTROL_TOWER_KMS_KEY_PARAMETER;
-  const controlTowerKmsKeyArn = event.ResourceProperties.CONTROL_TOWER_KMS_KEY_ARN;
   const securityOuSsmParameterName = event.ResourceProperties.CONTROL_TOWER_SECURITY_OU_PARAMETER;
   const sandboxOuSsmParameterName = event.ResourceProperties.CONTROL_TOWER_SANDBOX_OU_PARAMETER;
   const bucketRetetionLoggingParameterName = event.ResourceProperties.CONTROL_TOWER_BUCKET_RETENTION_LOGGING_PARAMETER;
@@ -77,6 +85,11 @@ export async function handler(event: CdkCustomResourceEvent, _context: Context):
         ParameterType.STRING_LIST,
       );
 
+      const controlTowerKmsKeyArn = await getOrCreateControlTowerKmsKeyArn(
+        ssmClient,
+        controlTowerKmsKeyParameterName,
+        event.ResourceProperties.ServiceToken,
+      );
       await createSsmParameter(
         ssmClient,
         controlTowerKmsKeyParameterName,
@@ -116,6 +129,64 @@ export async function handler(event: CdkCustomResourceEvent, _context: Context):
     case 'Delete':
       return {};
   }
+}
+
+// Existing installs already have the parameter and keep their key. Only a fresh install creates one.
+export async function getOrCreateControlTowerKmsKeyArn(ssmClient: SSMClient, parameterName: string, serviceToken: string): Promise<string> {
+  try {
+    const existing = await ssmClient.send(new GetParameterCommand({ Name: parameterName }));
+    if (existing.Parameter?.Value) {
+      return existing.Parameter.Value;
+    }
+  } catch (e) {
+    if (!(e instanceof ParameterNotFound)) {
+      throw new Error('Unexpected error while reading SSM Parameter: ' + e);
+    }
+  }
+
+  const [, partition, , region, accountId] = serviceToken.split(':');
+  const keyArnPattern = `arn:${partition}:kms:${region}:${accountId}:key/*`;
+  const kmsClient = new KMSClient({ region });
+  const { KeyMetadata } = await kmsClient.send(
+    new CreateKeyCommand({
+      Description: 'KMS key used by AWS Control Tower',
+      Tags: [{ TagKey: 'Name', TagValue: 'superwerker-control-tower' }],
+      Policy: JSON.stringify({
+        Version: '2012-10-17',
+        Statement: [
+          {
+            Sid: 'Enable IAM User Permissions',
+            Effect: 'Allow',
+            Principal: { AWS: `arn:${partition}:iam::${accountId}:root` },
+            Action: 'kms:*',
+            Resource: '*',
+          },
+          {
+            Sid: 'Allow Config to use KMS for encryption',
+            Effect: 'Allow',
+            Principal: { Service: 'config.amazonaws.com' },
+            Action: ['kms:Decrypt', 'kms:GenerateDataKey'],
+            Resource: keyArnPattern,
+          },
+          {
+            Sid: 'Allow CloudTrail to use KMS for encryption',
+            Effect: 'Allow',
+            Principal: { Service: 'cloudtrail.amazonaws.com' },
+            Action: ['kms:GenerateDataKey*', 'kms:Decrypt'],
+            Resource: keyArnPattern,
+            Condition: {
+              StringEquals: {
+                'aws:SourceArn': `arn:${partition}:cloudtrail:${region}:${accountId}:trail/aws-controltower-BaselineCloudTrail`,
+              },
+              StringLike: { 'kms:EncryptionContext:aws:cloudtrail:arn': `arn:${partition}:cloudtrail:*:${accountId}:trail/*` },
+            },
+          },
+        ],
+      }),
+    }),
+  );
+  await kmsClient.send(new EnableKeyRotationCommand({ KeyId: KeyMetadata!.KeyId }));
+  return KeyMetadata!.Arn!;
 }
 
 export async function createSsmParameter(

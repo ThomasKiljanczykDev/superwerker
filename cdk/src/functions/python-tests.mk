@@ -2,6 +2,8 @@ default: test
 
 .PHONY: test
 test: export VIRTUAL_ENV=$(VENV)
+# Some handlers create boto3 clients at import time, which needs a region even under mocks.
+test: export AWS_DEFAULT_REGION ?= us-east-1
 test: activate test-dependencies
 	$(PYTHON) -m pytest ./tests
 

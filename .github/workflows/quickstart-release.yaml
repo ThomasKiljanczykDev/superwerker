@@ -21,6 +21,7 @@ on:
 
 jobs:
   quickstart:
+    if: github.repository == 'superwerker/superwerker'
     runs-on: ubuntu-latest
     steps:
       - name: Clone superwerker-quickstart

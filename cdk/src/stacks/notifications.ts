@@ -1,13 +1,14 @@
 import path from 'path';
+
 import {
   CfnOutput,
   CfnParameter,
   Duration,
-  NestedStack,
-  NestedStackProps,
   aws_events as events,
   aws_iam as iam,
   aws_lambda as lambda,
+  NestedStack,
+  NestedStackProps,
   aws_sns as sns,
   aws_sns_subscriptions as subscriptions,
 } from 'aws-cdk-lib';
@@ -15,6 +16,8 @@ import { LambdaFunction } from 'aws-cdk-lib/aws-events-targets';
 import { ArnPrincipal } from 'aws-cdk-lib/aws-iam';
 import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
 import { Construct } from 'constructs';
+
+import { functionLogGroup } from '../constructs/function-log-group';
 
 export class NotificationsStack extends NestedStack {
   constructor(scope: Construct, id: string, props: NestedStackProps) {
@@ -33,9 +36,10 @@ export class NotificationsStack extends NestedStack {
 
     // NotificationOpsItemCreated
     const notificationOpsItemCreatedFn = new NodejsFunction(this, 'NotificationOpsItemCreated', {
-      entry: path.join(__dirname, '..', 'functions', 'notification-opsitem-created.ts'),
+      entry: path.join(import.meta.dirname, '..', 'functions', 'notification-opsitem-created.ts'),
       handler: 'handler',
-      runtime: lambda.Runtime.NODEJS_20_X,
+      runtime: lambda.Runtime.NODEJS_24_X,
+      logGroup: functionLogGroup(this, 'NotificationOpsItemCreatedLogs'),
       timeout: Duration.seconds(30),
       environment: {
         TOPIC_ARN: notificationTopic.topicArn,

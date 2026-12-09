@@ -1,5 +1,40 @@
 # superwerker - automated best practices for AWS
 
+## About this fork
+
+This is a personal fork of [superwerker/superwerker](https://github.com/superwerker/superwerker). It is provided as-is, without warranty and without any responsibility for what it does to your AWS accounts. It changes a Control Tower landing zone and an AWS Organization, so review the changes before you deploy. Issues are welcome, support is best-effort.
+
+What is trimmed or changed compared to upstream:
+
+- The LivingDocumentation dashboard is removed.
+- The service control policy only contains `PreventLeavingOrganization`. The Security Hub and Backup protection statements are gone.
+- `IncludeGuardDuty`, `IncludeSecurityHub` and `IncludeBackup` default to `No`. `IncludeBudget` and `IncludeServiceControlPolicies` stay `Yes`. The component code still exists.
+- The Prepare stack no longer creates a KMS key for Control Tower. A fresh install creates one on demand when `/superwerker/controltower/kms_key` is not set yet.
+- Toolchain: pnpm instead of yarn, Node.js 24 and Python 3.14 Lambda runtimes, vitest.
+- The S3 bucket for Lambda code and nested templates is configurable at synth time (`SUPERWERKER_ASSET_BUCKET` or `-c assetBucketName=...`, default is upstream's `superwerker-resources-${AWS::Region}`).
+- Releases are made by the fork's own workflow, not upstream's.
+
+Versions follow `v1.3.0-tk.N`: upstream version 1.3.0 plus the fork's counter.
+
+### Deploy from a GitHub Release into your own bucket
+
+Details and the required AWS setup are in [docs/fork-release.md](docs/fork-release.md).
+
+1. Create a private S3 bucket in the region you will deploy superwerker into, readable by the account that runs CloudFormation.
+2. Download the release assets, extract them and upload them with the helper script. It replaces the placeholder bucket name in the templates and uploads the assets, then prints the template URL:
+
+   ```sh
+   gh release download v1.3.0-tk.1 -R ThomasKiljanczykDev/superwerker -D release
+   tar -xzf release/superwerker-assets.tar.gz -C release
+   scripts/upload-release-assets.sh release <your-bucket>
+   ```
+
+3. Create or update the CloudFormation stack from that template URL as described in the installation guide below. When updating an existing stack, review the change set first and pass all parameters explicitly.
+
+### How upstream is merged
+
+`upstream-main` is a pure mirror of `superwerker/superwerker` `main` (fast-forward only). It is merged into the fork's `main` with a merge commit. The fork never rebases `main`, because releases are pinned to tags.
+
 [![AWS Quick Start](https://badgen.net/badge/AWS/Quick%20Start/FF9900?1)](https://aws.amazon.com/quickstart/architecture/superwerker)
 [![kreuzwerker.de](https://badgen.net/badge/by/kreuzwerker/C62B3F?1)](https://kreuzwerker.de/post/introducing-superwerker)
 [![superluminar.io](https://badgen.net/badge/by/superluminar/ff3b61?1)](https://superluminar.io/2021/02/15/superwerker-kostenloser-schnellstart-in-die-aws-cloud/)
@@ -43,8 +78,6 @@ Superwerker configures the following AWS services and features in a fully automa
 6. [Service control policies](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html) to protect the infrastructure from intentional or unintentional mistakes
 7. [AWS Systems Manager](https://aws.amazon.com/systems-manager) OpsCenter/Items notification aggregation and incident response handling
 8. Secure mailboxes and service catalogue aliases for all root accounts
-9.  A dashboard with more information and deep-links to resources, e.g. setting up SSO with existing identity providers, GuardDuty/Security Hub dashboards, AWS account setup
-10. [Billing](https://aws.amazon.com/billing/home?region=us-east-1#/preferences) setup to enable PDF invoices, Credit Sharing and Tax inheritance.
 
 ### Say what again? (the non-technical what's included)
 
@@ -56,11 +89,10 @@ AWS provides all the building blocks. superwerker adds the wiring and `how to` s
     1. Protect superuser (`root`) access to your AWS accounts
     2. Scanning for best practise violations and active threats against your infrastructure
     3. Backups enabled for all database and file systems
-4. Billing best practices built-in: Automatic cost control, budget alarms and configuration for enhanced usability (PDF invoices as well as one single AWS bill and credits applied across all accounts)
+4. Cost control built-in: automatic budget alarms
 5. Low total cost of ownership: native and maintenance-free AWS service are used (no third-party tooling required)
 6. Notification centre: aggregates notifications from several services in a single place
 7. Gradual roll-out: features can be enabled/disabled individually
-8. Living quickstart dashboard with status overview (which features are active?) and actionable links to e.g. the notification center, or your security findings
 
 ## Help & Feedback
 
@@ -105,8 +137,6 @@ We plan to roll-out releases via GitHub releases. The update is then deployed vi
 1. Click `Next`
 1. Click `Next` again
 1. Tick the boxes acknowledging that CloudFormation might create IAM resources such as Roles and Policies
-
-After completion of the stack update, navigate to the superwerker [living documentation](https://console.aws.amazon.com/cloudwatch/home#dashboards:name=superwerker) dashboard for more information.
 
 ### Can I use superwerker for existing AWS set-ups?
 

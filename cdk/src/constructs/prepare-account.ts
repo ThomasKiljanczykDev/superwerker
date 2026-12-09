@@ -1,4 +1,5 @@
 import * as path from 'path';
+
 import { CustomResource, Duration, Stack } from 'aws-cdk-lib';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import { Runtime } from 'aws-cdk-lib/aws-lambda';
@@ -6,12 +7,13 @@ import * as lambda from 'aws-cdk-lib/aws-lambda-nodejs';
 import * as cr from 'aws-cdk-lib/custom-resources';
 import { Construct } from 'constructs';
 
+import { functionLogGroup } from './function-log-group';
+
 interface PrepareAccountProps {
   readonly orgCreatedSignal: string;
   readonly controlTowerVersionParameter: string;
   readonly controlTowerRegionsParameter: string;
   readonly controlTowerKmsKeyParameter: string;
-  readonly controlTowerKmsKeyArn: string;
   readonly controlTowerSecurityOuSsmParameter: string;
   readonly controlTowerSandboxOuSsmParameter: string;
   readonly controlTowerBucketRetetionLoggingParameter: string;
@@ -32,7 +34,6 @@ export class PrepareAccount extends Construct {
         CONTROL_TOWER_VERSION_PARAMETER: props.controlTowerVersionParameter,
         CONTROL_TOWER_REGIONS_PARAMETER: props.controlTowerRegionsParameter,
         CONTROL_TOWER_KMS_KEY_PARAMETER: props.controlTowerKmsKeyParameter,
-        CONTROL_TOWER_KMS_KEY_ARN: props.controlTowerKmsKeyArn,
         CONTROL_TOWER_SECURITY_OU_PARAMETER: props.controlTowerSecurityOuSsmParameter,
         CONTROL_TOWER_SANDBOX_OU_PARAMETER: props.controlTowerSandboxOuSsmParameter,
         CONTROL_TOWER_BUCKET_RETENTION_LOGGING_PARAMETER: props.controlTowerBucketRetetionLoggingParameter,
@@ -59,14 +60,20 @@ class PrepareAccountProvider extends Construct {
     super(scope, id);
 
     this.provider = new cr.Provider(this, 'prepare-account-provider', {
+      logGroup: functionLogGroup(this, 'prepare-account-provider-logs'),
       onEventHandler: new lambda.NodejsFunction(this, 'prepare-account-on-event', {
-        entry: path.join(__dirname, '..', 'functions', 'prepare-account.ts'),
-        runtime: Runtime.NODEJS_20_X,
+        entry: path.join(import.meta.dirname, '..', 'functions', 'prepare-account.ts'),
+        runtime: Runtime.NODEJS_24_X,
+        logGroup: functionLogGroup(this, 'prepare-account-on-event-logs'),
         timeout: Duration.seconds(60),
         initialPolicy: [
           new iam.PolicyStatement({
-            actions: ['ssm:PutParameter'],
+            actions: ['ssm:PutParameter', 'ssm:GetParameter'],
             resources: ['arn:aws:ssm:*:*:parameter/superwerker/*'],
+          }),
+          new iam.PolicyStatement({
+            actions: ['kms:CreateKey', 'kms:EnableKeyRotation', 'kms:TagResource'],
+            resources: ['*'],
           }),
           new iam.PolicyStatement({
             actions: ['organizations:CreateOrganization'],

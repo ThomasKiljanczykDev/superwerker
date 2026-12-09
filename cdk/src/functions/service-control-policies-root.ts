@@ -3,14 +3,15 @@ import {
   CreatePolicyCommand,
   DeletePolicyCommand,
   DetachPolicyCommand,
+  paginateListPolicies,
   ListRootsCommand,
   OrganizationsClient,
   PolicyType,
   UpdatePolicyCommand,
-  ListPoliciesCommand,
 } from '@aws-sdk/client-organizations';
 import { Effect, PolicyDocument, PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import { CdkCustomResourceEvent, CdkCustomResourceResponse, Context } from 'aws-lambda';
+
 import { throttlingBackOff } from './utils/throttle';
 
 const denyLeavingOrganizationStatement = new PolicyStatement({
@@ -23,64 +24,9 @@ const denyLeavingOrganizationStatement = new PolicyStatement({
 export async function handler(event: CdkCustomResourceEvent, _context: Context): Promise<CdkCustomResourceResponse> {
   let client = new OrganizationsClient({ region: 'us-east-1' });
 
-  const partition = event.ResourceProperties.partition;
-
-  const secHubStatement = new PolicyStatement({
-    conditions: {
-      ArnNotLike: {
-        'aws:PrincipalARN': `arn:${partition}:iam::*:role/AWSControlTowerExecution`,
-      },
-    },
-    actions: [
-      'securityhub:DeleteInvitations',
-      'securityhub:DisableSecurityHub',
-      'securityhub:DisassociateFromMasterAccount',
-      'securityhub:DeleteMembers',
-      'securityhub:DisassociateMembers',
-    ],
-    resources: ['*'],
-    effect: Effect.DENY,
-    sid: 'SWProtectSecurityHub',
-  });
-
-  const backupStatement = new PolicyStatement({
-    conditions: {
-      ArnNotLike: {
-        'aws:PrincipalARN': `arn:${partition}:iam::*:role/stacksets-exec-*`,
-      },
-    },
-    actions: [
-      'iam:AttachRolePolicy',
-      'iam:CreateRole',
-      'iam:DeleteRole',
-      'iam:DeleteRolePermissionsBoundary',
-      'iam:DeleteRolePolicy',
-      'iam:DetachRolePolicy',
-      'iam:PutRolePermissionsBoundary',
-      'iam:PutRolePolicy',
-      'iam:UpdateAssumeRolePolicy',
-      'iam:UpdateRole',
-      'iam:UpdateRoleDescription',
-    ],
-    resources: [
-      `arn:${partition}:iam::*:role/service-role/AWSBackupDefaultServiceRole`,
-      `arn:${partition}:iam::*:role/SuperwerkerBackupTagsEnforcementRemediationRole`,
-    ],
-    effect: Effect.DENY,
-    sid: 'SWProtectBackup',
-  });
-
   const scpPolicyDocumentRoot = new PolicyDocument({
     statements: [denyLeavingOrganizationStatement],
   });
-
-  if (event.ResourceProperties.includeSecHub === 'Yes') {
-    scpPolicyDocumentRoot.addStatements(secHubStatement);
-  }
-
-  if (event.ResourceProperties.includeBackup === 'Yes') {
-    scpPolicyDocumentRoot.addStatements(backupStatement);
-  }
 
   switch (event.RequestType) {
     case 'Create':
@@ -121,8 +67,8 @@ export async function handler(event: CdkCustomResourceEvent, _context: Context):
           Content: JSON.stringify(scpPolicyDocumentRoot),
         });
 
-        const responseUpdatePolicy = await throttlingBackOff(() => client.send(commandUpdatePolicy));
-        return responseUpdatePolicy;
+        await throttlingBackOff(() => client.send(commandUpdatePolicy));
+        return {};
       } catch (e) {
         console.log('Error during Updating Policy: ', e);
         throw e;
@@ -147,8 +93,8 @@ export async function handler(event: CdkCustomResourceEvent, _context: Context):
           PolicyId: await getPolicyId(client, event.ResourceProperties.scpName),
         });
 
-        const responseDeletePolicy = await throttlingBackOff(() => client.send(commandDeletePolicy));
-        return responseDeletePolicy;
+        await throttlingBackOff(() => client.send(commandDeletePolicy));
+        return {};
       } catch (e) {
         console.log('Error during Deleting Policy: ', e);
         throw e;
@@ -169,19 +115,12 @@ async function getRootId(organizationClient: OrganizationsClient): Promise<strin
 }
 
 async function getPolicyId(organizationClient: OrganizationsClient, policyName: string): Promise<string | undefined> {
-  const commandListPolicies = new ListPoliciesCommand({
-    Filter: PolicyType.SERVICE_CONTROL_POLICY,
-  });
+  const pages = paginateListPolicies({ client: organizationClient }, { Filter: PolicyType.SERVICE_CONTROL_POLICY });
 
-  const response = await throttlingBackOff(() => organizationClient.send(commandListPolicies));
-
-  // Check if there are any policies
-  if (response.Policies?.length) {
-    // Iterate through each policy object
-    for (const policy of response.Policies) {
-      if (policy.Name === policyName) {
-        return policy.Id;
-      }
+  for await (const page of pages) {
+    const policy = page.Policies?.find((p) => p.Name === policyName);
+    if (policy) {
+      return policy.Id;
     }
   }
 

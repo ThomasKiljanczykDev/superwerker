@@ -1,0 +1,138 @@
+name: Fork release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version without the leading v, e.g. 1.3.0-tk.1'
+        required: true
+        type: string
+  push:
+    tags:
+      - 'v*-tk.*'
+
+permissions:
+  id-token: write
+  contents: write
+
+concurrency:
+  group: fork-release
+  cancel-in-progress: false
+
+env:
+  # GitHub repo variables, see docs/fork-release.md
+  ASSET_BUCKET_NAME: ${{ vars.ASSET_BUCKET_NAME }}
+  ASSET_BUCKET_REGION: ${{ vars.ASSET_BUCKET_REGION }}
+  AWS_RELEASE_ROLE_ARN: ${{ vars.AWS_RELEASE_ROLE_ARN }}
+  PLACEHOLDER_BUCKET: REPLACE_ASSET_BUCKET
+
+jobs:
+  release:
+    if: github.repository != 'superwerker/superwerker'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Resolve version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            version="$INPUT_VERSION"
+          fi
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-tk\.[0-9]+$ ]]; then
+            echo "::error::version '$version' does not match <major>.<minor>.<patch>-tk.<n>"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Check repo variables
+        run: |
+          for name in ASSET_BUCKET_NAME ASSET_BUCKET_REGION AWS_RELEASE_ROLE_ARN; do
+            if [ -z "${!name}" ]; then
+              echo "::error::repo variable $name is not set"
+              exit 1
+            fi
+          done
+
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          package_json_file: cdk/package.json
+
+      - name: Set up node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: cdk/pnpm-lock.yaml
+
+      - name: Set up python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+
+      - name: Install dependencies
+        run: |
+          pip install cfn-flip
+          pnpm install --frozen-lockfile
+        working-directory: cdk
+
+      - name: Test
+        run: pnpm test
+        working-directory: cdk
+
+      - name: Synth for the private bucket
+        run: pnpm synth
+        working-directory: cdk
+        env:
+          SUPERWERKER_VERSION: ${{ steps.version.outputs.version }}
+          SUPERWERKER_ASSET_BUCKET: ${{ env.ASSET_BUCKET_NAME }}
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-region: ${{ env.ASSET_BUCKET_REGION }}
+          role-to-assume: ${{ env.AWS_RELEASE_ROLE_ARN }}
+
+      - name: Publish assets and template
+        run: |
+          pnpm publish-assets
+          cfn-flip cdk.out/SuperwerkerStack.template.json cdk.out/superwerker.template.yaml
+          aws s3 cp cdk.out/superwerker.template.yaml "s3://${ASSET_BUCKET_NAME}/${SUPERWERKER_VERSION}/templates/"
+          aws s3 cp cdk.out/SuperwerkerStack.template.json "s3://${ASSET_BUCKET_NAME}/${SUPERWERKER_VERSION}/templates/"
+        working-directory: cdk
+        env:
+          SUPERWERKER_VERSION: ${{ steps.version.outputs.version }}
+          SUPERWERKER_ASSET_REGIONS: ${{ env.ASSET_BUCKET_REGION }}
+          AWS_REGION: ${{ env.ASSET_BUCKET_REGION }}
+
+      # Same content-addressed assets, but with a placeholder instead of the private bucket name, so a
+      # third party can substitute their own bucket (scripts/upload-release-assets.sh).
+      - name: Synth with placeholder bucket and package
+        run: |
+          pnpm exec cdk synth --version-reporting false --output cdk.out.release
+          cfn-flip cdk.out.release/SuperwerkerStack.template.json ../release-dist/superwerker.template.yaml
+          pnpm exec tsx src/scripts/package-assets.ts cdk.out.release ../release-dist/assets
+          tar -C ../release-dist/assets -czf ../release-dist/superwerker-assets.tar.gz .
+        working-directory: cdk
+        env:
+          SUPERWERKER_VERSION: ${{ steps.version.outputs.version }}
+          SUPERWERKER_ASSET_BUCKET: ${{ env.PLACEHOLDER_BUCKET }}
+
+      - name: Create GitHub release
+        run: |
+          gh release create "v${SUPERWERKER_VERSION}" \
+            --target "$GITHUB_SHA" \
+            --title "v${SUPERWERKER_VERSION}" \
+            --generate-notes \
+            release-dist/superwerker.template.yaml \
+            release-dist/superwerker-assets.tar.gz \
+            "release-dist/assets/${SUPERWERKER_VERSION}"/*.zip
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SUPERWERKER_VERSION: ${{ steps.version.outputs.version }}

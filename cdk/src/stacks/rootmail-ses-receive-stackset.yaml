@@ -34,7 +34,7 @@ Resources:
     Properties:
       Timeout: 200
       Handler: index.handler
-      Runtime: python3.9
+      Runtime: python3.14
       Role: !GetAtt SESReceiptRuleSetActivationCustomResourceRole.Arn
       Code:
         ZipFile: !Sub | # TODO: adopt function to new ADR for inline python lambdas
@@ -168,12 +168,13 @@ Resources:
     Properties:
       Timeout: 60
       Handler: index.handler
-      Runtime: python3.9
+      Runtime: python3.14
       Role: !GetAtt OpsSantaFunctionRole.Arn
       Code:
         ZipFile: !Sub |
           import boto3
           import email
+          import email.utils
           from email import policy
           import hashlib
           import json
@@ -187,6 +188,12 @@ Resources:
             'Your AWS Account is Ready - Get Started Now',
             'Welcome to Amazon Web Services',
           ]
+
+          # Control Tower notifications forwarded by SNS to the Audit account root mail; the mail is still stored in S3.
+          ignored_sns_sender = 'no-reply@sns.amazonaws.com'
+          ignored_sns_subject_patterns = (
+            'Config Rules Compliance Change',
+          )
 
           def handler(event, context):
 
@@ -269,6 +276,16 @@ Resources:
                     'title': title,
                   })
                   return
+
+                sender = email.utils.parseaddr(str(msg.get('from') or ''))[1].lower()
+                if sender == ignored_sns_sender and any(p in (title or '') for p in ignored_sns_subject_patterns):
+                  log({
+                    'id': id,
+                    'level': 'info',
+                    'msg': 'ignored notification - ops santa item skipped',
+                    'title': title,
+                  })
+                  continue
 
                 description=msg.get_body(preferencelist=('plain', 'html')).get_content()
 

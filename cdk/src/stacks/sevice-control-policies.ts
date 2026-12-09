@@ -1,29 +1,21 @@
 import * as path from 'path';
-import { CfnParameter, CfnResource, CustomResource, Duration, NestedStack, NestedStackProps, Stack } from 'aws-cdk-lib';
+
+import { CfnResource, CustomResource, Duration, NestedStack, NestedStackProps, Stack } from 'aws-cdk-lib';
 import { Effect, PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import { Runtime } from 'aws-cdk-lib/aws-lambda';
 import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
 import { Provider } from 'aws-cdk-lib/custom-resources';
 import { Construct } from 'constructs';
 
+import { functionLogGroup } from '../constructs/function-log-group';
+
 export class ServiceControlPoliciesStack extends NestedStack {
   constructor(scope: Construct, id: string, props: NestedStackProps) {
     super(scope, id, props);
 
-    const includeBackup = new CfnParameter(this, 'IncludeBackup', {
-      type: 'String',
-    });
-
-    const includeSecurityHub = new CfnParameter(this, 'IncludeSecurityHub', {
-      type: 'String',
-    });
-
     const scpRoot = new CustomResource(this, 'SCPRoot', {
       serviceToken: ServiceControlPolicyRootProvider.getOrCreate(this),
       properties: {
-        includeSecHub: includeSecurityHub.valueAsString,
-        includeBackup: includeBackup.valueAsString,
-        partition: Stack.of(this).partition,
         scpName: 'superwerker-root',
       },
     });
@@ -45,8 +37,9 @@ class ServiceControlPolicyRootProvider extends Construct {
   constructor(scope: Construct, id: string) {
     super(scope, id);
     const scpRootFn = new NodejsFunction(this, 'service-control-policy-root-on-event', {
-      entry: path.join(__dirname, '..', 'functions', 'service-control-policies-root.ts'),
-      runtime: Runtime.NODEJS_20_X,
+      entry: path.join(import.meta.dirname, '..', 'functions', 'service-control-policies-root.ts'),
+      runtime: Runtime.NODEJS_24_X,
+      logGroup: functionLogGroup(this, 'service-control-policy-root-on-event-logs'),
       initialPolicy: [
         new PolicyStatement({
           effect: Effect.ALLOW,
@@ -67,6 +60,7 @@ class ServiceControlPolicyRootProvider extends Construct {
 
     this.provider = new Provider(this, 'service-control-policy-root-provider', {
       onEventHandler: scpRootFn,
+      logGroup: functionLogGroup(this, 'service-control-policy-root-provider-logs'),
     });
   }
 }

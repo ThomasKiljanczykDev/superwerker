@@ -1,5 +1,6 @@
 import { execSync } from 'child_process';
 import * as path from 'path';
+
 import retry from 'async-retry';
 
 // run scripts/superwerker-regions.sh for updating list of regions
@@ -26,14 +27,19 @@ const REGIONS = [
 const REGIONS_DEV = ['eu-central-1'];
 
 const retries = 20;
-const regions = process.env.NODE_ENV != 'development' ? REGIONS : REGIONS_DEV;
+
+// Comma separated override, e.g. a single region when the asset bucket name has no region placeholder.
+const regionsOverride = process.env.SUPERWERKER_ASSET_REGIONS?.split(',')
+  .map((r) => r.trim())
+  .filter(Boolean);
+const regions = regionsOverride?.length ? regionsOverride : process.env.NODE_ENV != 'development' ? REGIONS : REGIONS_DEV;
 
 // Publish assets into all regional buckets
-// e.g. superwerker-assets-eu-central-1 etc.
+// e.g. superwerker-resources-eu-central-1 etc.
 const main = async () => {
-  const assetManifestPath = path.resolve(__dirname, '..', '..', 'cdk.out', 'SuperwerkerStack.assets.json');
+  const assetManifestPath = path.resolve(import.meta.dirname, '..', '..', 'cdk.out', 'SuperwerkerStack.assets.json');
   for (const region of regions) {
-    const command = `AWS_REGION=${region} yarn cdk-assets publish -p ${assetManifestPath}`;
+    const command = `AWS_REGION=${region} pnpm exec cdk-assets publish -p ${assetManifestPath}`;
     console.log(command);
     await retry(
       async (_, attempt) => {
