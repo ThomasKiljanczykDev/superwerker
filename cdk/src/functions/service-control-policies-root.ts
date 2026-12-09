@@ -9,24 +9,12 @@ import {
   PolicyType,
   UpdatePolicyCommand,
 } from '@aws-sdk/client-organizations';
-import { Effect, PolicyDocument, PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import { CdkCustomResourceEvent, CdkCustomResourceResponse, Context } from 'aws-lambda';
 
 import { throttlingBackOff } from './utils/throttle';
 
-const denyLeavingOrganizationStatement = new PolicyStatement({
-  actions: ['organizations:LeaveOrganization'],
-  resources: ['*'],
-  effect: Effect.DENY,
-  sid: 'PreventLeavingOrganization',
-});
-
 export async function handler(event: CdkCustomResourceEvent, _context: Context): Promise<CdkCustomResourceResponse> {
   let client = new OrganizationsClient({ region: 'us-east-1' });
-
-  const scpPolicyDocumentRoot = new PolicyDocument({
-    statements: [denyLeavingOrganizationStatement],
-  });
 
   switch (event.RequestType) {
     case 'Create':
@@ -38,7 +26,7 @@ export async function handler(event: CdkCustomResourceEvent, _context: Context):
           Type: PolicyType.SERVICE_CONTROL_POLICY,
           Description: `superwerker - ${event.LogicalResourceId}`,
           Name: event.ResourceProperties.scpName,
-          Content: JSON.stringify(scpPolicyDocumentRoot),
+          Content: getPolicyContent(event),
         });
 
         const responseCreatePolicy = await throttlingBackOff(() => client.send(commandCreatePolicy));
@@ -64,7 +52,7 @@ export async function handler(event: CdkCustomResourceEvent, _context: Context):
           PolicyId: policyId,
           Description: `superwerker - ${event.LogicalResourceId}`,
           Name: event.ResourceProperties.scpName,
-          Content: JSON.stringify(scpPolicyDocumentRoot),
+          Content: getPolicyContent(event),
         });
 
         await throttlingBackOff(() => client.send(commandUpdatePolicy));
@@ -100,6 +88,14 @@ export async function handler(event: CdkCustomResourceEvent, _context: Context):
         throw e;
       }
   }
+}
+
+function getPolicyContent(event: CdkCustomResourceEvent): string {
+  const policy: unknown = event.ResourceProperties.policy;
+  if (typeof policy !== 'string' || policy.length === 0) {
+    throw new Error('Missing required resource property: policy');
+  }
+  return policy;
 }
 
 async function getRootId(organizationClient: OrganizationsClient): Promise<string | undefined> {

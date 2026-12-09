@@ -3812,6 +3812,7 @@ exports[`templates > SuperwerkerStack/ServiceControlPolicies matches snapshot 1`
             "Arn",
           ],
         },
+        "policy": "{"Statement":[{"Action":"organizations:LeaveOrganization","Effect":"Deny","Resource":"*","Sid":"PreventLeavingOrganization"}],"Version":"2012-10-17"}",
         "scpName": "superwerker-root",
       },
       "Type": "AWS::CloudFormation::CustomResource",
