@@ -1,0 +1,37 @@
+{
+  "name": "superwerker",
+  "private": true,
+  "packageManager": "pnpm@12.28.0",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "prepare": "husky",
+    "lint": "eslint --cache --cache-strategy content --cache-location .cache/eslint/ --fix .",
+    "lint:check": "eslint --cache --cache-strategy content --cache-location .cache/eslint/ . && prettier --check \"**/*.{ts,mjs,js,cjs,json,yml,yaml}\"",
+    "format": "prettier --write \"**/*.{ts,mjs,js,cjs,json,yml,yaml}\"",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "synth": "pnpm -r synth"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@ianvs/prettier-plugin-sort-imports": "^4.7.1",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-import-resolver-typescript": "^4.4.6",
+    "eslint-plugin-import-x": "^4.19.0",
+    "globals": "^17.15.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.0",
+    "prettier": "^3.10.2",
+    "typescript": "catalog:",
+    "typescript-eslint": "^8.75.0"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js}": "eslint --fix",
+    "*.{json,js,mjs,cjs,ts,jsx,tsx,html,yml,yaml}": "prettier --write --ignore-unknown"
+  }
+}

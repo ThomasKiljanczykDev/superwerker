@@ -5,6 +5,9 @@ on:
       - cleanup/close-org-accounts-cdk/**
       - .github/workflows/cleanup-app.yaml
       - .nvmrc
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
   push:
     branches:
       - main
@@ -12,6 +15,9 @@ on:
       - cleanup/close-org-accounts-cdk/**
       - .github/workflows/cleanup-app.yaml
       - .nvmrc
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
   workflow_dispatch:
 
 concurrency:
@@ -33,16 +39,14 @@ jobs:
         uses: actions/checkout@v7
       - name: Set up pnpm
         uses: pnpm/action-setup@v6
-        with:
-          package_json_file: cleanup/close-org-accounts-cdk/package.json
       - name: set up node
         uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
-          cache-dependency-path: cleanup/close-org-accounts-cdk/pnpm-lock.yaml
+          cache-dependency-path: pnpm-lock.yaml
       - name: install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --filter close-org-accounts-cdk
       - name: typecheck
         run: pnpm typecheck
       - name: run tests

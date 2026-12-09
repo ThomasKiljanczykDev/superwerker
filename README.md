@@ -11,7 +11,7 @@ What is trimmed or changed compared to upstream:
 - The service control policy only contains `PreventLeavingOrganization`. The Security Hub and Backup protection statements are gone.
 - The Prepare stack no longer creates a KMS key for Control Tower. A fresh install creates one on demand when `/superwerker/controltower/kms_key` is not set yet.
 - Public sharing of SSM documents is blocked in every account and governed region, including accounts created later (Security Hub SSM.7). Removing superwerker leaves the setting in place.
-- Toolchain: pnpm instead of yarn, Node.js 26 and Python 3.14 Lambda runtimes (CDK provider framework functions keep aws-cdk-lib's default Node.js runtime), vitest.
+- Toolchain: a pnpm workspace instead of yarn (see [DEVELOPMENT.md](DEVELOPMENT.md)), Node.js 26 and Python 3.14 Lambda runtimes (CDK provider framework functions keep aws-cdk-lib's default Node.js runtime), vitest.
 - The S3 bucket for Lambda code and nested templates is configurable at synth time (`SUPERWERKER_ASSET_BUCKET` or `-c assetBucketName=...`, default is upstream's `superwerker-resources-${AWS::Region}`, which this fork does not publish to).
 - Releases are made by the fork's own workflow, not upstream's.
 

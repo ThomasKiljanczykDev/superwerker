@@ -7,6 +7,7 @@ import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
 import { Provider } from 'aws-cdk-lib/custom-resources';
 import { Construct } from 'constructs';
 
+import { bundlingRoot } from '../constructs/bundling-root';
 import { defaultCfnResource } from '../constructs/cfn';
 import { functionLogGroup } from '../constructs/function-log-group';
 
@@ -51,6 +52,7 @@ class ServiceControlPolicyRootProvider extends Construct {
   constructor(scope: Construct, id: string) {
     super(scope, id);
     const scpRootFn = new NodejsFunction(this, 'service-control-policy-root-on-event', {
+      ...bundlingRoot,
       entry: path.join(import.meta.dirname, '..', 'functions', 'service-control-policies-root.ts'),
       runtime: Runtime.NODEJS_26_X,
       logGroup: functionLogGroup(this, 'service-control-policy-root-on-event-logs'),

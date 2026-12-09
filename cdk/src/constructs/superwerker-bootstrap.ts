@@ -8,6 +8,7 @@ import * as cr from 'aws-cdk-lib/custom-resources';
 import { Construct } from 'constructs';
 
 import { ATTR_EMAIL } from '../functions/generate-mail-address';
+import { bundlingRoot } from './bundling-root';
 import { functionLogGroup } from './function-log-group';
 
 export class SuperwerkerBootstrap extends Construct {
@@ -44,6 +45,7 @@ class SuperwerkerBootstrapProvider extends Construct {
     this.provider = new cr.Provider(this, 'superwerker-bootstrap-provider', {
       logGroup: functionLogGroup(this, 'superwerker-bootstrap-provider-logs'),
       onEventHandler: new lambda.NodejsFunction(this, 'superwerker-bootstrap-provider-on-event', {
+        ...bundlingRoot,
         entry: path.join(import.meta.dirname, '..', 'functions', 'superwerker-bootstrap-function.ts'),
         runtime: Runtime.NODEJS_26_X,
         logGroup: functionLogGroup(this, 'superwerker-bootstrap-provider-on-event-logs'),

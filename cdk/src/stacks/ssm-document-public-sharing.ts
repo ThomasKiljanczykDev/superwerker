@@ -9,6 +9,7 @@ import * as ssm from 'aws-cdk-lib/aws-ssm';
 import { AwsCustomResource, AwsCustomResourcePolicy, PhysicalResourceId, Provider } from 'aws-cdk-lib/custom-resources';
 import { Construct } from 'constructs';
 
+import { bundlingRoot } from '../constructs/bundling-root';
 import { defaultCfnResource } from '../constructs/cfn';
 import { functionLogGroup } from '../constructs/function-log-group';
 import { SETTING_ID } from '../functions/ssm-document-public-sharing-management';
@@ -194,6 +195,7 @@ class ManagementAccountProvider extends Construct {
     this.provider = new Provider(this, 'ssm-document-public-sharing-provider', {
       logGroup: functionLogGroup(this, 'ssm-document-public-sharing-provider-logs'),
       onEventHandler: new NodejsFunction(this, 'ssm-document-public-sharing-on-event', {
+        ...bundlingRoot,
         entry: path.join(import.meta.dirname, '..', 'functions', 'ssm-document-public-sharing-management.ts'),
         runtime: Runtime.NODEJS_26_X,
         logGroup: functionLogGroup(this, 'ssm-document-public-sharing-on-event-logs'),

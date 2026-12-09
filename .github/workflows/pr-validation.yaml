@@ -32,15 +32,13 @@ jobs:
           fetch-depth: 0
       - name: Set up pnpm
         uses: pnpm/action-setup@v6
-        with:
-          package_json_file: cdk/package.json
 
       - name: set up node
         uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
-          cache-dependency-path: cdk/pnpm-lock.yaml
+          cache-dependency-path: pnpm-lock.yaml
       - name: check PR title
         if: ${{ github.event_name != 'workflow_dispatch' }}
         uses: amannn/action-semantic-pull-request@v6
@@ -64,7 +62,6 @@ jobs:
         run: |
           pnpm install --frozen-lockfile
           pnpm exec commitlint --from "$BASE_SHA" --to "$HEAD_SHA" --verbose
-        working-directory: cdk
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -76,24 +73,28 @@ jobs:
         uses: actions/checkout@v7
       - name: Set up pnpm
         uses: pnpm/action-setup@v6
-        with:
-          package_json_file: cdk/package.json
 
       - name: set up node
         uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
-          cache-dependency-path: cdk/pnpm-lock.yaml
+          cache-dependency-path: pnpm-lock.yaml
       - name: install dependencies
         run: pnpm install --frozen-lockfile
-        working-directory: cdk
+      # Exact key only, no restore-keys: the eslint cache is per file, and the type-aware rules
+      # (no-floating-promises, return-await) and import-x resolution read other files, so results
+      # restored for unchanged files after another file changed could be stale. The cache therefore
+      # only serves re-runs of the same inputs.
+      - name: restore eslint cache
+        uses: actions/cache@v6
+        with:
+          path: .cache/eslint/
+          key: eslint-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('eslint.config.mjs') }}-${{ hashFiles('**/*.ts', '**/tsconfig.json', '**/package.json', '!**/node_modules/**', '!**/cdk.out/**') }}
       - name: eslint and prettier
         run: pnpm lint:check
-        working-directory: cdk
       - name: typecheck
         run: pnpm typecheck
-        working-directory: cdk
 
   test:
     runs-on: ubuntu-latest
@@ -102,18 +103,15 @@ jobs:
         uses: actions/checkout@v7
       - name: Set up pnpm
         uses: pnpm/action-setup@v6
-        with:
-          package_json_file: cdk/package.json
 
       - name: set up node
         uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
-          cache-dependency-path: cdk/pnpm-lock.yaml
+          cache-dependency-path: pnpm-lock.yaml
       - name: install dependencies
         run: pnpm install --frozen-lockfile
-        working-directory: cdk
       - name: run tests
         run: pnpm test
         working-directory: cdk

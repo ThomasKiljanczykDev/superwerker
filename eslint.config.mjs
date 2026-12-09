@@ -9,7 +9,7 @@ import tseslint from 'typescript-eslint';
 
 export default defineConfig(
   {
-    ignores: ['**/*.js', '**/*.d.ts', '**/*.generated.ts', 'node_modules/', 'coverage/', 'cdk.out/', 'lib/'],
+    ignores: ['**/*.js', '**/*.d.ts', '**/*.generated.ts', '**/node_modules/', '**/coverage/', '**/cdk.out/', 'cdk/lib/'],
   },
 
   tseslint.configs.recommended,
@@ -22,14 +22,22 @@ export default defineConfig(
   {
     files: ['**/*.ts', '**/*.tsx'],
     languageOptions: {
-      globals: { ...globals.node, ...globals.vitest },
+      globals: globals.node,
+      // Each file is checked against its nearest tsconfig.json.
       parserOptions: {
         projectService: true,
         tsconfigRootDir: import.meta.dirname,
       },
     },
     settings: {
-      'import-x/resolver-next': [createTypeScriptImportResolver({ alwaysTryTypes: true }), createNodeResolver()],
+      'import-x/resolver-next': [
+        createTypeScriptImportResolver({
+          alwaysTryTypes: true,
+          noWarnOnMultipleProjects: true,
+          project: ['cdk/tsconfig.json', 'cleanup/close-org-accounts-cdk/tsconfig.json'].map((p) => `${import.meta.dirname}/${p}`),
+        }),
+        createNodeResolver(),
+      ],
     },
     rules: {
       curly: ['error', 'multi-line', 'consistent'],
@@ -38,6 +46,7 @@ export default defineConfig(
       'no-duplicate-imports': 'error',
 
       'import-x/no-unresolved': 'error',
+      // Without packageDir, each file is checked against its nearest package.json.
       'import-x/no-extraneous-dependencies': [
         'error',
         {
@@ -78,6 +87,13 @@ export default defineConfig(
           ],
         },
       ],
+    },
+  },
+
+  {
+    files: ['**/test/**/*.ts', '**/*.test.ts'],
+    languageOptions: {
+      globals: globals.vitest,
     },
   },
 
