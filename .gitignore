@@ -1,9 +1,7 @@
-.taskcat/*
 docs/index.html
 .DS_Store
 __pycache__
 tmp
 
 *.pyc
-tests/test-results.xml
 .idea/
