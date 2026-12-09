@@ -31,6 +31,10 @@ updates:
         update-types:
           - "minor"
           - "patch"
+    ignore:
+      # typescript-eslint peers typescript <6.1.0.
+      - dependency-name: "typescript"
+        versions: [">=6.1"]
     open-pull-requests-limit: 5
   - package-ecosystem: "npm"
     directory: "/cleanup/close-org-accounts-cdk"

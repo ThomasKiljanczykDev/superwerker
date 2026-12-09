@@ -1,11 +1,13 @@
 // @ts-check
 
 import prettier from 'eslint-config-prettier';
-import importPlugin from 'eslint-plugin-import';
+import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript';
+import { createNodeResolver, importX } from 'eslint-plugin-import-x';
+import { defineConfig } from 'eslint/config';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
-export default tseslint.config(
+export default defineConfig(
   {
     ignores: ['**/*.js', '**/*.d.ts', '**/*.generated.ts', 'node_modules/', 'coverage/', 'cdk.out/', 'lib/'],
   },
@@ -14,7 +16,7 @@ export default tseslint.config(
   // tseslint.configs.recommended is worth doing, but it reports 48 pre-existing problems, so it is
   // left for a change that can deal with them.
   tseslint.configs.base,
-  importPlugin.flatConfigs.typescript,
+  importX.flatConfigs.typescript,
 
   // Formatting belongs to prettier, so every rule that would fight it is switched off. This is what
   // replaces the two dozen indent, quote and spacing rules the old eslintrc spelled out by hand.
@@ -30,9 +32,7 @@ export default tseslint.config(
       },
     },
     settings: {
-      'import/resolver': {
-        typescript: { alwaysTryTypes: true },
-      },
+      'import-x/resolver-next': [createTypeScriptImportResolver({ alwaysTryTypes: true }), createNodeResolver()],
     },
     rules: {
       curly: ['error', 'multi-line', 'consistent'],
@@ -40,13 +40,16 @@ export default tseslint.config(
       'no-bitwise': 'error',
       'no-duplicate-imports': 'error',
 
-      'import/no-unresolved': 'error',
-      'import/no-extraneous-dependencies': [
+      'import-x/no-unresolved': 'error',
+      'import-x/no-extraneous-dependencies': [
         'error',
         {
           devDependencies: ['**/test/**', '**/scripts/**', '**/*.config.ts'],
           optionalDependencies: false,
           peerDependencies: true,
+          // Types-only module from @types/aws-lambda. import-x wants the runtime package for value
+          // imports; a real runtime import still fails the esbuild bundle at synth.
+          whitelist: ['aws-lambda'],
         },
       ],
 
