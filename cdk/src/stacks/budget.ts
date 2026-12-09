@@ -7,9 +7,9 @@ import {
   NestedStackProps,
   aws_sns as sns,
 } from 'aws-cdk-lib';
-import { CfnBudget } from 'aws-cdk-lib/aws-budgets';
-import { CfnTopic } from 'aws-cdk-lib/aws-sns';
 import { Construct } from 'constructs';
+
+import { defaultCfnResource } from '../constructs/cfn';
 
 export class BudgetStack extends NestedStack {
   constructor(scope: Construct, id: string, props: NestedStackProps) {
@@ -17,7 +17,7 @@ export class BudgetStack extends NestedStack {
 
     const budgetNotificationTopic = new sns.Topic(this, 'BudgetNotification');
 
-    (budgetNotificationTopic.node.defaultChild as CfnTopic).overrideLogicalId('BudgetNotification');
+    defaultCfnResource(budgetNotificationTopic).overrideLogicalId('BudgetNotification');
 
     const snsTopicPolicy = new sns.TopicPolicy(this, 'BudgetNotificationPolicy', {
       policyDocument: new iam.PolicyDocument({
@@ -33,7 +33,7 @@ export class BudgetStack extends NestedStack {
       enforceSSL: true,
       topics: [budgetNotificationTopic],
     });
-    (snsTopicPolicy.node.defaultChild as CfnTopic).overrideLogicalId('BudgetNotificationPolicy');
+    defaultCfnResource(snsTopicPolicy).overrideLogicalId('BudgetNotificationPolicy');
 
     const budgetAlarm = new cw.Alarm(this, 'BudgetAlarm', {
       comparisonOperator: cw.ComparisonOperator.GREATER_THAN_THRESHOLD,
@@ -50,7 +50,7 @@ export class BudgetStack extends NestedStack {
         statistic: cw.Stats.SUM,
       }),
     });
-    (budgetAlarm.node.defaultChild as CfnBudget).overrideLogicalId('BudgetAlarm');
+    defaultCfnResource(budgetAlarm).overrideLogicalId('BudgetAlarm');
 
     budgetAlarm.addAlarmAction(new actions.SsmAction(actions.OpsItemSeverity.MEDIUM, actions.OpsItemCategory.COST));
 

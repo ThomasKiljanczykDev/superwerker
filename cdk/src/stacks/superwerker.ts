@@ -1,6 +1,7 @@
-import { CfnCondition, CfnParameter, CfnStack, Fn, Stack, StackProps } from 'aws-cdk-lib';
+import { CfnCondition, CfnParameter, Fn, Stack, StackProps } from 'aws-cdk-lib';
 import { Construct } from 'constructs';
 
+import { defaultCfnResource } from '../constructs/cfn';
 import { GenerateEmailAddress } from '../constructs/generate-email-address';
 import { BudgetStack } from './budget';
 import { ControlTowerStack } from './control-tower';
@@ -84,7 +85,7 @@ export class SuperwerkerStack extends Stack {
     const prepareStack = new PrepareStack(this, 'Prepare', {
       description: 'Prepares the AWS account for Superwerker.',
     });
-    (prepareStack.node.defaultChild as CfnStack).overrideLogicalId('Prepare');
+    defaultCfnResource(prepareStack).overrideLogicalId('Prepare');
 
     // RootMail
     const rootMailStack = new RootmailStack(this, 'RootMail', {
@@ -95,7 +96,7 @@ export class SuperwerkerStack extends Stack {
         HostedZoneParameterName: SuperwerkerStack.HOSTEDZONE_PARAM_NAME,
       },
     });
-    (rootMailStack.node.defaultChild as CfnStack).overrideLogicalId('RootMail');
+    defaultCfnResource(rootMailStack).overrideLogicalId('RootMail');
 
     // ControlTower
     const controlTowerStack = new ControlTowerStack(this, 'ControlTower', {
@@ -105,7 +106,7 @@ export class SuperwerkerStack extends Stack {
       },
       description: 'Sets up the landing zone with control tower.',
     });
-    (controlTowerStack.node.defaultChild as CfnStack).overrideLogicalId('ControlTower');
+    defaultCfnResource(controlTowerStack).overrideLogicalId('ControlTower');
     controlTowerStack.addDependency(prepareStack);
 
     // Budgets
@@ -114,8 +115,8 @@ export class SuperwerkerStack extends Stack {
     });
     budgetCondition.overrideLogicalId('IncludeBudget');
     const budgetStack = new BudgetStack(this, 'Budget', {});
-    (budgetStack.node.defaultChild as CfnStack).overrideLogicalId('Budget');
-    (budgetStack.node.defaultChild as CfnStack).cfnOptions.condition = budgetCondition;
+    defaultCfnResource(budgetStack).overrideLogicalId('Budget');
+    defaultCfnResource(budgetStack).cfnOptions.condition = budgetCondition;
 
     // Notifications
     const notificationsCondition = new CfnCondition(this, 'IncludeNotificationsCondition', {
@@ -128,8 +129,8 @@ export class SuperwerkerStack extends Stack {
       },
     });
     notificationsStack.addDependency(rootMailStack);
-    (notificationsStack.node.defaultChild as CfnStack).overrideLogicalId('Notifications');
-    (notificationsStack.node.defaultChild as CfnStack).cfnOptions.condition = notificationsCondition;
+    defaultCfnResource(notificationsStack).overrideLogicalId('Notifications');
+    defaultCfnResource(notificationsStack).cfnOptions.condition = notificationsCondition;
 
     // ServiceControlPolicies
     const serviceControlPoliciesCondition = new CfnCondition(this, 'IncludeServiceControlPoliciesCondition', {
@@ -138,14 +139,14 @@ export class SuperwerkerStack extends Stack {
     serviceControlPoliciesCondition.overrideLogicalId('IncludeServiceControlPolicies');
     const serviceControlPoliciesStack = new ServiceControlPoliciesStack(this, 'ServiceControlPolicies', {});
     serviceControlPoliciesStack.addDependency(controlTowerStack);
-    (serviceControlPoliciesStack.node.defaultChild as CfnStack).overrideLogicalId('ServiceControlPolicies');
-    (serviceControlPoliciesStack.node.defaultChild as CfnStack).cfnOptions.condition = serviceControlPoliciesCondition;
+    defaultCfnResource(serviceControlPoliciesStack).overrideLogicalId('ServiceControlPolicies');
+    defaultCfnResource(serviceControlPoliciesStack).cfnOptions.condition = serviceControlPoliciesCondition;
 
     // SsmDocumentPublicSharing
     const ssmDocumentPublicSharingStack = new SsmDocumentPublicSharingStack(this, 'SsmDocumentPublicSharing', {
       description: 'Blocks public sharing of SSM documents in all accounts and governed regions.',
     });
     ssmDocumentPublicSharingStack.addDependency(controlTowerStack);
-    (ssmDocumentPublicSharingStack.node.defaultChild as CfnStack).overrideLogicalId('SsmDocumentPublicSharing');
+    defaultCfnResource(ssmDocumentPublicSharingStack).overrideLogicalId('SsmDocumentPublicSharing');
   }
 }

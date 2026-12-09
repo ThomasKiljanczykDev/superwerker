@@ -1,10 +1,10 @@
 import { CfnParameter, aws_iam as iam, NestedStack, NestedStackProps, RemovalPolicy } from 'aws-cdk-lib';
 import { CfnLandingZone } from 'aws-cdk-lib/aws-controltower';
-import { CfnRole } from 'aws-cdk-lib/aws-iam';
 import { CfnAccount } from 'aws-cdk-lib/aws-organizations';
 import * as ssm from 'aws-cdk-lib/aws-ssm';
 import { Construct } from 'constructs';
 
+import { defaultCfnResource } from '../constructs/cfn';
 import { SuperwerkerBootstrap } from '../constructs/superwerker-bootstrap';
 import { PrepareStack } from './prepare';
 
@@ -34,7 +34,7 @@ export class ControlTowerStack extends NestedStack {
       parameterName: ControlTowerStack.accountIdLogArchiveParameter,
       stringValue: logArchiveAccount.attrAccountId,
     });
-    (logArchiveParam.node.defaultChild as ssm.CfnParameter).overrideLogicalId('LogArchiveAccountParameter');
+    defaultCfnResource(logArchiveParam).overrideLogicalId('LogArchiveAccountParameter');
     logArchiveParam.applyRemovalPolicy(RemovalPolicy.DESTROY);
 
     const auditAccount = new CfnAccount(this, 'AuditAccount', {
@@ -48,7 +48,7 @@ export class ControlTowerStack extends NestedStack {
       parameterName: ControlTowerStack.accountIdAuditParameter,
       stringValue: auditAccount.attrAccountId,
     });
-    (auditAccountParam.node.defaultChild as ssm.CfnParameter).overrideLogicalId('AuditAccountParameter');
+    defaultCfnResource(auditAccountParam).overrideLogicalId('AuditAccountParameter');
     auditAccountParam.applyRemovalPolicy(RemovalPolicy.DESTROY);
 
     // Roles and Policies required by Control Tower
@@ -70,7 +70,7 @@ export class ControlTowerStack extends NestedStack {
         }),
       },
     });
-    (controlTowerAdminRole.node.defaultChild as CfnRole).overrideLogicalId('AWSControlTowerAdmin');
+    defaultCfnResource(controlTowerAdminRole).overrideLogicalId('AWSControlTowerAdmin');
     controlTowerAdminRole.applyRemovalPolicy(RemovalPolicy.DESTROY);
 
     const controlTowerCloudTrailRole = new iam.Role(this, 'AWSControlTowerCloudTrailRole', {
@@ -89,7 +89,7 @@ export class ControlTowerStack extends NestedStack {
         }),
       },
     });
-    (controlTowerCloudTrailRole.node.defaultChild as CfnRole).overrideLogicalId('AWSControlTowerCloudTrailRole');
+    defaultCfnResource(controlTowerCloudTrailRole).overrideLogicalId('AWSControlTowerCloudTrailRole');
     controlTowerCloudTrailRole.applyRemovalPolicy(RemovalPolicy.DESTROY);
 
     const controlTowerConfigAggregatorRole = new iam.Role(this, 'AWSControlTowerConfigAggregatorRoleForOrganizations', {
@@ -98,9 +98,7 @@ export class ControlTowerStack extends NestedStack {
       path: '/service-role/',
       managedPolicies: [iam.ManagedPolicy.fromAwsManagedPolicyName('service-role/AWSConfigRoleForOrganizations')],
     });
-    (controlTowerConfigAggregatorRole.node.defaultChild as CfnRole).overrideLogicalId(
-      'AWSControlTowerConfigAggregatorRoleForOrganizations',
-    );
+    defaultCfnResource(controlTowerConfigAggregatorRole).overrideLogicalId('AWSControlTowerConfigAggregatorRoleForOrganizations');
     controlTowerConfigAggregatorRole.applyRemovalPolicy(RemovalPolicy.DESTROY);
 
     const controlTowerStackSetRole = new iam.Role(this, 'AWSControlTowerStackSetRole', {
@@ -119,7 +117,7 @@ export class ControlTowerStack extends NestedStack {
         }),
       },
     });
-    (controlTowerStackSetRole.node.defaultChild as CfnRole).overrideLogicalId('AWSControlTowerStackSetRole');
+    defaultCfnResource(controlTowerStackSetRole).overrideLogicalId('AWSControlTowerStackSetRole');
     controlTowerStackSetRole.applyRemovalPolicy(RemovalPolicy.DESTROY);
 
     const ctVersion = ssm.StringParameter.fromStringParameterAttributes(this, 'ControlTowerVersionParameterLookup', {

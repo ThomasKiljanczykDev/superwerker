@@ -1,6 +1,7 @@
-import { CfnResource, Duration, Fn, aws_route53 as r53, aws_ssm as ssm } from 'aws-cdk-lib';
+import { Duration, Fn, aws_route53 as r53, aws_ssm as ssm } from 'aws-cdk-lib';
 import { Construct } from 'constructs';
 
+import { defaultCfnResource } from './cfn';
 import { HostedZoneDKIMPropagation } from './rootmail-hosted-zone-dkim-propagation';
 import { HostedZoneDKIMAndVerificationRecords } from './rootmail-hosted-zone-dkim-verification-records';
 
@@ -58,7 +59,7 @@ export class HostedZoneDkim extends Construct {
       ttl: Duration.seconds(60),
       recordType: r53.RecordType.CNAME,
     });
-    (tokenRecord0.node.defaultChild as CfnResource).overrideLogicalId('HostedZoneDKIMTokenRecord0');
+    defaultCfnResource(tokenRecord0).overrideLogicalId('HostedZoneDKIMTokenRecord0');
 
     const tokenRecord1 = new r53.RecordSet(this, 'HostedZoneDKIMTokenRecord1', {
       deleteExisting: false,
@@ -68,7 +69,7 @@ export class HostedZoneDkim extends Construct {
       ttl: Duration.seconds(60),
       recordType: r53.RecordType.CNAME,
     });
-    (tokenRecord1.node.defaultChild as CfnResource).overrideLogicalId('HostedZoneDKIMTokenRecord1');
+    defaultCfnResource(tokenRecord1).overrideLogicalId('HostedZoneDKIMTokenRecord1');
 
     const tokenRecord2 = new r53.RecordSet(this, 'HostedZoneDKIMTokenRecord2', {
       deleteExisting: false,
@@ -78,7 +79,7 @@ export class HostedZoneDkim extends Construct {
       ttl: Duration.seconds(60),
       recordType: r53.RecordType.CNAME,
     });
-    (tokenRecord2.node.defaultChild as CfnResource).overrideLogicalId('HostedZoneDKIMTokenRecord2');
+    defaultCfnResource(tokenRecord2).overrideLogicalId('HostedZoneDKIMTokenRecord2');
 
     const mxRecord = new r53.MxRecord(this, 'HostedZoneMXRecord', {
       zone: hostedZone,
@@ -92,7 +93,7 @@ export class HostedZoneDkim extends Construct {
       recordName: `${subdomain}.${domain}`,
       ttl: Duration.seconds(60),
     });
-    (mxRecord.node.defaultChild as CfnResource).overrideLogicalId('HostedZoneMXRecord');
+    defaultCfnResource(mxRecord).overrideLogicalId('HostedZoneMXRecord');
 
     const verificationRecord = new r53.TxtRecord(this, 'HostedZoneVerificationTokenRecord', {
       zone: hostedZone,
@@ -102,7 +103,7 @@ export class HostedZoneDkim extends Construct {
       recordName: `_amazonses.${subdomain}.${domain}`,
       ttl: Duration.seconds(60),
     });
-    (verificationRecord.node.defaultChild as CfnResource).overrideLogicalId('HostedZoneVerificationTokenRecord');
+    defaultCfnResource(verificationRecord).overrideLogicalId('HostedZoneVerificationTokenRecord');
 
     // 3: trigger SES DKIM propagation polling
     new HostedZoneDKIMPropagation(this, 'HostedZoneDKIMPropagation', {
