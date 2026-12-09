@@ -5,17 +5,42 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
   - package-ecosystem: "npm"
-    directory: "cdk/"
+    directory: "/cdk"
     schedule:
       interval: "weekly"
     groups:
       aws-sdk:
         patterns:
           - "@aws-sdk/*"
+      cdk:
+        patterns:
+          - "aws-cdk"
+          - "aws-cdk-lib"
+          - "cdk-assets"
       typescript-eslint:
         patterns:
+          - "typescript-eslint"
           - "@typescript-eslint/*"
+      development:
+        dependency-type: "development"
+        update-types:
+          - "minor"
+          - "patch"
+    open-pull-requests-limit: 5
+  - package-ecosystem: "npm"
+    directory: "/cleanup/close-org-accounts-cdk"
+    schedule:
+      interval: "weekly"
+    groups:
+      cdk:
+        patterns:
+          - "aws-cdk"
+          - "aws-cdk-lib"
       development:
         dependency-type: "development"
         update-types:
