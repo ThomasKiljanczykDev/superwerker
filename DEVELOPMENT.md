@@ -3,6 +3,7 @@
 ## Requirements
 
 - Node 24 and pnpm (`corepack enable`)
+- [uv](https://docs.astral.sh/uv/) for cfn-lint
 - `python3` on `PATH` (`test/functions/rootmail-ops-santa.test.ts` runs the RootMail stackset's inline Python Lambda)
 
 Install with `cd cdk && pnpm install`. The husky hooks install themselves and validate commit messages with commitlint (conventional commits).
@@ -12,14 +13,15 @@ Install with `cd cdk && pnpm install`. The husky hooks install themselves and va
 Run from `cdk/`. CI runs the same steps (`.github/workflows/pr-validation.yaml`).
 
 ```sh
-pnpm test            # tsc --noEmit, vitest
 pnpm lint:check      # eslint and prettier --check (pnpm lint fixes eslint findings)
+pnpm typecheck       # tsc --noEmit
+pnpm test            # vitest
 SUPERWERKER_VERSION=0.0.0-dev SUPERWERKER_ASSET_BUCKET=placeholder AWS_DEFAULT_REGION=us-east-1 pnpm synth
 pnpm verify-assets   # cdk-assets must read the asset manifest written by synth
-pip install cfn-lint==1.62.0 && pnpm lint:cfn   # cfn-lint on cdk.out, configured in cdk/.cfnlintrc
+pnpm lint:cfn        # cfn-lint on cdk.out via uvx, configured in cdk/.cfnlintrc
 ```
 
-Keep the cfn-lint version in sync with the workflow. Each ignored rule in `cdk/.cfnlintrc` carries its reason.
+The cfn-lint version is pinned in the `lint:cfn` script. Each ignored rule in `cdk/.cfnlintrc` carries its reason.
 
 ## Release
 

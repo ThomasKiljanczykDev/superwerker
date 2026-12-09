@@ -7,14 +7,14 @@
   },
   "scripts": {
     "synth": "cdk synth --version-reporting false",
-    "test": "tsc --noEmit && vitest run",
+    "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "verify-assets": "cdk-assets ls -p cdk.out/SuperwerkerStack.assets.json > /dev/null",
     "publish-assets": "tsx src/scripts/publish-assets.ts",
     "prepare": "cd .. && husky cdk/.husky",
     "lint": "eslint . --fix",
     "lint:check": "eslint . && prettier --check \"{src,test}/**/*.ts\"",
-    "lint:cfn": "cfn-lint",
+    "lint:cfn": "uvx cfn-lint@1.62.0",
     "format": "prettier --write --ignore-unknown ."
   },
   "devDependencies": {
