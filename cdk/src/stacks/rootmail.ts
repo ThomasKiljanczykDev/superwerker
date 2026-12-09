@@ -3,7 +3,6 @@ import Fs from 'fs';
 import {
   CfnParameter,
   CfnResource,
-  Duration,
   aws_iam as iam,
   NestedStack,
   NestedStackProps,
@@ -33,13 +32,6 @@ export class RootmailStack extends NestedStack {
     const subdomain = new CfnParameter(this, 'Subdomain', {
       type: 'String',
       default: 'aws',
-    });
-
-    const totalTimeToWireDNS = new CfnParameter(this, 'TotalTimeToWireDNS', {
-      type: 'Number',
-      default: 480,
-      minValue: 5,
-      maxValue: 480, // 8 hours
     });
 
     const propagationParameterName = new CfnParameter(this, 'PropagationParameterName', {
@@ -95,7 +87,6 @@ export class RootmailStack extends NestedStack {
       hostedZone: hostedZone,
       hostedZoneSSMParameter: hostedZoneSSMParameter,
       propagationParameter: propagationParameter,
-      totalTimeToWireDNS: Duration.minutes(totalTimeToWireDNS.valueAsNumber),
     });
 
     const stackSetExecutionRole = new iam.Role(this, 'StackSetExecutionRole', {

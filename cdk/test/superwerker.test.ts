@@ -1,21 +1,8 @@
-import * as path from 'path';
-
-import { App, Stack, StackProps } from 'aws-cdk-lib';
+import { App } from 'aws-cdk-lib';
 import { Template } from 'aws-cdk-lib/assertions';
-import { CfnInclude } from 'aws-cdk-lib/cloudformation-include';
 import { BUNDLING_STACKS } from 'aws-cdk-lib/cx-api';
-import { Construct } from 'constructs';
 
 import { SuperwerkerStack } from '../src/stacks/superwerker';
-
-export class OriginalStack extends Stack {
-  constructor(scope: Construct, id: string, props: StackProps) {
-    super(scope, id, props);
-    new CfnInclude(this, 'SuperwerkerTemplate', {
-      templateFile: path.join(import.meta.dirname, '..', '..', 'templates', 'superwerker.template.yaml'),
-    });
-  }
-}
 
 // Disable asset bundling while testing.
 // This context needs to be passed to all instances of cdk.App in the test case.
@@ -23,82 +10,59 @@ const context = {
   [BUNDLING_STACKS]: [],
 };
 
+const app = new App({ context });
+const stack = new SuperwerkerStack(app, 'stack', {});
+const template = Template.fromStack(stack);
+const resources = template.toJSON().Resources as { [key: string]: { [key: string]: any } };
+
 describe('parameters', () => {
-  const app = new App({ context });
-  const originalStack = new OriginalStack(app, 'original', {});
-  const stack = new SuperwerkerStack(app, 'stack', {});
-  const expectedParameters = Template.fromStack(originalStack).toJSON().Parameters as { [key: string]: { [key: string]: string } };
-  // Ignore the quickstart stuff for now
-  for (const key in expectedParameters) {
-    if (key.startsWith('QS')) delete expectedParameters[key];
-  }
-  // Defaults deliberately differ from the legacy template.
-  for (const key of ['IncludeGuardDuty', 'IncludeSecurityHub', 'IncludeBackup']) {
-    delete expectedParameters[key]?.Default;
-  }
-  test.each(Object.entries(expectedParameters))('parameter: %p', (param, value) => {
-    Template.fromStack(stack).hasParameter(param, value);
+  test('only the supported parameters are exposed', () => {
+    const parameters = Object.keys(template.toJSON().Parameters).filter((key) => key !== 'BootstrapVersion');
+    expect(parameters.sort()).toEqual(['Domain', 'IncludeBudget', 'IncludeServiceControlPolicies', 'NotificationsMail', 'Subdomain']);
+  });
+
+  test.each([
+    ['Domain', { Type: 'String' }],
+    ['Subdomain', { Type: 'String', Default: 'aws' }],
+    ['NotificationsMail', { Type: 'String', Default: '', AllowedPattern: '(^$|^.*@.*\\..*$)' }],
+    ['IncludeBudget', { Type: 'String', AllowedValues: ['Yes', 'No'], Default: 'Yes' }],
+    ['IncludeServiceControlPolicies', { Type: 'String', AllowedValues: ['Yes', 'No'], Default: 'Yes' }],
+  ])('parameter: %p', (param, value) => {
+    template.hasParameter(param, value);
   });
 });
 
-describe('resources', () => {
-  const app = new App({ context });
-  const originalStack = new OriginalStack(app, 'original', {});
-  const stack = new SuperwerkerStack(app, 'stack', {});
-  const expectedResources = Template.fromStack(originalStack).toJSON().Resources as { [key: string]: { [key: string]: any } };
-  // Ignore the original resources for generating an email
-  for (const key in expectedResources) {
-    if (key.startsWith('Generate')) delete expectedResources[key];
-  }
+// Logical IDs, conditions and dependencies of the deployed stack; a change here replaces or reorders live resources.
+describe('nested stacks', () => {
+  test.each([
+    ['Prepare', {}],
+    ['RootMail', { Parameters: ['Domain', 'Subdomain', 'PropagationParameterName', 'HostedZoneParameterName'] }],
+    ['ControlTower', { DependsOn: ['Prepare'], Parameters: ['AuditAWSAccountEmail', 'LogArchiveAWSAccountEmail'] }],
+    ['Budget', { Condition: 'IncludeBudget' }],
+    ['Notifications', { Condition: 'IncludeNotifications', DependsOn: ['RootMail'], Parameters: ['NotificationsMail'] }],
+    ['ServiceControlPolicies', { Condition: 'IncludeServiceControlPolicies', DependsOn: ['ControlTower'] }],
+  ])('%s', (logicalId, expected: { Condition?: string; DependsOn?: string[]; Parameters?: string[] }) => {
+    const resource = resources[logicalId];
+    expect(resource?.Type).toBe('AWS::CloudFormation::Stack');
+    expect(resource.Condition).toBe(expected.Condition);
+    expect(resource.DependsOn).toEqual(expected.DependsOn);
+    expect(Object.keys(resource.Properties.Parameters ?? {}).sort()).toEqual((expected.Parameters ?? []).sort());
+  });
 
-  // Ignore resources that are no longer needed, TODO : check if still needed for backward compatibility
-  const removedKeys = ['ServiceControlPolicies', 'LivingDocumentation'];
-  for (const key in expectedResources) {
-    if (removedKeys.includes(key)) {
-      delete expectedResources[key];
-    }
-  }
-
-  test.each(Object.entries(expectedResources))('resource: %p', (resource, resourceProps) => {
-    // This sucks. Unfortunately we can't just call 'hasResource('myLogicalId').
-    // TODO: make this better, either extend Template to have a better matcher or come up with a helper method.
-    // Maybe like this: https://www.emgoto.com/jest-partial-match/
-    // https://cdk-dev.slack.com/archives/C018XT6REKT/p1662017721195839
-    // For now we just check that the logical id and the condition are the same
-
-    // check that conditions match the original ones
-    if (resourceProps.Condition) {
-      if (!resourceProps.Condition.startsWith('IncludeSecurityHub')) {
-        expect(Template.fromStack(stack).toJSON().Resources).toHaveProperty([resource, 'Condition'], resourceProps.Condition);
-      }
-    }
-
-    // check that dependsOn match the original ones
-    if (resourceProps.DependsOn) {
-      expect(Template.fromStack(stack).toJSON().Resources).toHaveProperty([resource, 'DependsOn'], resourceProps.DependsOn);
-    }
-
-    // check that parameters match the original ones
-    if (resourceProps.Properties.Parameters) {
-      for (const param of Object.keys(resourceProps.Properties.Parameters)) {
-        if (param === 'IncludeSecurityHub') continue;
-        expect(Template.fromStack(stack).toJSON().Resources).toHaveProperty([resource, 'Properties', 'Parameters', param]);
-      }
-    }
-
-    expect(Template.fromStack(stack).toJSON().Resources).toHaveProperty(resource);
+  test('no other nested stacks', () => {
+    expect(Object.keys(template.findResources('AWS::CloudFormation::Stack')).sort()).toEqual(
+      ['Budget', 'ControlTower', 'Notifications', 'Prepare', 'RootMail', 'ServiceControlPolicies'].sort(),
+    );
   });
 });
 
 describe('email generation', () => {
-  it('generates an email address for the audit and log archive accounts', () => {
-    const app = new App({ context });
-    const stack = new SuperwerkerStack(app, 'stack', {});
-    Template.fromStack(stack).hasResourceProperties('Custom::GenerateEmailAddress', {
-      Name: SuperwerkerStack.AUDIT_ACCOUNT,
-    });
-    Template.fromStack(stack).hasResourceProperties('Custom::GenerateEmailAddress', {
-      Name: SuperwerkerStack.LOG_ARCHIVE_ACCOUNT,
-    });
+  // An update of these custom resources generates new addresses, so their logical IDs and properties must stay stable.
+  test.each([
+    ['GeneratedAuditAWSAccountEmail426CA952', SuperwerkerStack.AUDIT_ACCOUNT],
+    ['GeneratedLogArchiveAWSAccountEmail92CF255B', SuperwerkerStack.LOG_ARCHIVE_ACCOUNT],
+  ])('%s', (logicalId, name) => {
+    expect(resources[logicalId]?.Type).toBe('Custom::GenerateEmailAddress');
+    expect(resources[logicalId].Properties.Name).toBe(name);
   });
 });

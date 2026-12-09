@@ -67,6 +67,9 @@ jobs:
       - name: eslint and prettier
         run: pnpm lint:check
         working-directory: cdk
+      - name: typecheck
+        run: pnpm typecheck
+        working-directory: cdk
 
   test:
     runs-on: ubuntu-latest
@@ -91,10 +94,6 @@ jobs:
       - name: run tests
         run: pnpm test
         working-directory: cdk
-      - name: set up python
-        uses: actions/setup-python@v6
-        with:
-          python-version: '3.14'
       # Release-time failure otherwise: cdk-assets must understand the cloud assembly schema that aws-cdk-lib writes.
       - name: synth and read asset manifest
         run: |
@@ -106,8 +105,10 @@ jobs:
           SUPERWERKER_ASSET_BUCKET: ci-placeholder-bucket
           AWS_DEFAULT_REGION: us-east-1
       # Lints what is deployed. Runs here to reuse the synth output instead of synthesizing a second time.
+      - name: set up uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          cache-dependency-glob: cdk/package.json
       - name: cfn-lint synthesized templates
-        run: |
-          pip install cfn-lint==1.62.0
-          pnpm lint:cfn
+        run: pnpm lint:cfn
         working-directory: cdk

@@ -7,8 +7,8 @@ This is a personal fork of [superwerker/superwerker](https://github.com/superwer
 What is trimmed or changed compared to upstream:
 
 - The LivingDocumentation dashboard is removed.
+- GuardDuty, Security Hub and Backup are removed, including the `IncludeGuardDuty`, `IncludeSecurityHub` and `IncludeBackup` parameters. A stack update from an older template must not pass these parameters.
 - The service control policy only contains `PreventLeavingOrganization`. The Security Hub and Backup protection statements are gone.
-- `IncludeGuardDuty`, `IncludeSecurityHub` and `IncludeBackup` default to `No`. `IncludeBudget` and `IncludeServiceControlPolicies` stay `Yes`. The component code still exists.
 - The Prepare stack no longer creates a KMS key for Control Tower. A fresh install creates one on demand when `/superwerker/controltower/kms_key` is not set yet.
 - Toolchain: pnpm instead of yarn, Node.js 24 and Python 3.14 Lambda runtimes, vitest.
 - The S3 bucket for Lambda code and nested templates is configurable at synth time (`SUPERWERKER_ASSET_BUCKET` or `-c assetBucketName=...`, default is upstream's `superwerker-resources-${AWS::Region}`, which this fork does not publish to).
@@ -64,13 +64,10 @@ Installations instructions are available in the [superwerker guide](https://supe
 Superwerker configures the following AWS services and features in a fully automated way:
 
 1. [AWS Control Tower](https://aws.amazon.com/controltower/) and [AWS Single Sign-On](https://aws.amazon.com/single-sign-on/) as the basis for a future-proof multi-account setup
-2. [Amazon GuardDuty](https://aws.amazon.com/guardduty/) for automatic detection of possible threats breaches
-3. [AWS Security Hub](https://aws.amazon.com/security-hub) to ensure established security standards
-4. [AWS Backup](https://aws.amazon.com/backup/) for automated creation of backups
-5. [AWS Budget](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html) that is auto-adjusting for cost control
-6. [Service control policies](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html) to protect the infrastructure from intentional or unintentional mistakes
-7. [AWS Systems Manager](https://aws.amazon.com/systems-manager) OpsCenter/Items notification aggregation and incident response handling
-8. Secure mailboxes and service catalogue aliases for all root accounts
+2. [AWS Budget](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html) that is auto-adjusting for cost control
+3. [Service control policies](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html) to protect the infrastructure from intentional or unintentional mistakes
+4. [AWS Systems Manager](https://aws.amazon.com/systems-manager) OpsCenter/Items notification aggregation and incident response handling
+5. Secure mailboxes and service catalogue aliases for all root accounts
 
 ### Say what again? (the non-technical what's included)
 
@@ -80,8 +77,6 @@ AWS provides all the building blocks. superwerker adds the wiring and `how to` s
 2. Sign in to your AWS accounts with your existing login provider (usually your email infrastructure provider, e.g. Office 365 or Google Workspace)
 3. Security built-in:
     1. Protect superuser (`root`) access to your AWS accounts
-    2. Scanning for best practise violations and active threats against your infrastructure
-    3. Backups enabled for all database and file systems
 4. Cost control built-in: automatic budget alarms
 5. Low total cost of ownership: native and maintenance-free AWS service are used (no third-party tooling required)
 6. Notification centre: aggregates notifications from several services in a single place
@@ -106,7 +101,7 @@ But also large companies can use superwerker as a basis. Since superwerker is op
 
 superwerker itself is free and open source under an MIT licence. Costs may be incurred by the AWS services you set up. Smaller set-ups and test set-ups cost less than $10/month.
 
-You can find more information about the costs on the detailed pricing pages for the services used, e.g. Control Tower, Security Hub, GuardDuty, AWS Backup
+You can find more information about the costs on the detailed pricing pages for the services used, e.g. Control Tower, AWS Budgets
 
 ### How do I install superwerker?
 
@@ -122,7 +117,7 @@ Releases are published as GitHub Releases of this fork. Upload the new release a
 
 ### Can I use superwerker for existing AWS set-ups?
 
-superwerker is primarily designed for new AWS set-ups and can be used if AWS Control Tower is available in the respective region. superwerker will then try to set up services including Security Hub and GuardDuty. Depending on whether you already have them, you may need to clear the set-up accordingly beforehand.
+superwerker is primarily designed for new AWS set-ups and can be used if AWS Control Tower is available in the respective region. superwerker will then try to set up services including Control Tower. Depending on whether you already have them, you may need to clear the set-up accordingly beforehand.
 
 ### Which regions is superwerker available in?
 
