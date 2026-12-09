@@ -10,10 +10,16 @@ Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
 
 const superwerkerVersion = process.env.SUPERWERKER_VERSION || '0.0.0-DEVELOPMENT';
 
+// Lambda code and nested templates must be readable from the bucket in the stack's region, so a
+// bucket shared by several regions needs ${AWS::Region} in its name. A literal name pins the
+// stack to that bucket's region. Context takes precedence over the environment variable.
+const assetBucketName: string =
+  app.node.tryGetContext('assetBucketName') || process.env.SUPERWERKER_ASSET_BUCKET || 'superwerker-resources-${AWS::Region}';
+
 const superwerkerStack = new SuperwerkerStack(app, 'SuperwerkerStack', {
   version: superwerkerVersion,
   synthesizer: new CliCredentialsStackSynthesizer({
-    fileAssetsBucketName: 'superwerker-resources-${AWS::Region}',
+    fileAssetsBucketName: assetBucketName,
     bucketPrefix: `${superwerkerVersion}/`,
   }),
 });
