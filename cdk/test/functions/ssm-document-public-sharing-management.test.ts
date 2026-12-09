@@ -2,8 +2,6 @@ import { SSMClient, UpdateServiceSettingCommand } from '@aws-sdk/client-ssm';
 import { CloudFormationCustomResourceCreateEvent, CloudFormationCustomResourceDeleteEvent } from 'aws-lambda';
 import { mockClient } from 'aws-sdk-client-mock';
 
-import 'aws-sdk-client-mock-jest/vitest';
-
 import { handler, SETTING_ID } from '../../src/functions/ssm-document-public-sharing-management';
 
 const ssmMock = mockClient(SSMClient);

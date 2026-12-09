@@ -1,30 +1,30 @@
 import type { MetadataBearer } from '@smithy/types';
 import type { AwsCommand } from 'aws-sdk-client-mock';
 
-// aws-sdk-client-mock-jest augments `declare module 'vitest'`, which was the extension point in
-// vitest 1. Vitest declares Assertion in @vitest/expect and extends Matchers, so its matchers have
-// to be declared there to be visible.
-declare module '@vitest/expect' {
-  interface Matchers<T = any> {
+// aws-sdk-client-mock-jest/vitest types its matchers with a Record<string, Function> index
+// signature, which would make any misspelled matcher on any expect() compile. It is loaded through
+// setupFiles instead, and the matchers in use are declared here.
+declare module 'vitest' {
+  interface Matchers<R extends void | Promise<void> = void | Promise<void>, T = unknown> {
     toHaveReceivedCommand<TInput extends object, TOutput extends MetadataBearer>(
       command: new (input: TInput) => AwsCommand<TInput, TOutput>,
-    ): T;
+    ): R;
     toHaveReceivedCommandTimes<TInput extends object, TOutput extends MetadataBearer>(
       command: new (input: TInput) => AwsCommand<TInput, TOutput>,
       times: number,
-    ): T;
+    ): R;
     toHaveReceivedCommandWith<TInput extends object, TOutput extends MetadataBearer>(
       command: new (input: TInput) => AwsCommand<TInput, TOutput>,
       input: Partial<TInput>,
-    ): T;
-    toHaveReceivedAnyCommand(): T;
+    ): R;
+    toHaveReceivedAnyCommand(): R;
     toReceiveCommandTimes<TInput extends object, TOutput extends MetadataBearer>(
       command: new (input: TInput) => AwsCommand<TInput, TOutput>,
       times: number,
-    ): T;
+    ): R;
     toReceiveCommandWith<TInput extends object, TOutput extends MetadataBearer>(
       command: new (input: TInput) => AwsCommand<TInput, TOutput>,
       input: Partial<TInput>,
-    ): T;
+    ): R;
   }
 }

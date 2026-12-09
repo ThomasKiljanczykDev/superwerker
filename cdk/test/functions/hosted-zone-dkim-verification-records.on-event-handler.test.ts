@@ -2,8 +2,6 @@ import { DeleteIdentityCommand, SESClient, VerifyDomainDkimCommand, VerifyDomain
 import { CloudFormationCustomResourceCreateEvent, CloudFormationCustomResourceDeleteEvent, Context } from 'aws-lambda';
 import { mockClient } from 'aws-sdk-client-mock';
 
-import 'aws-sdk-client-mock-jest/vitest';
-
 import { handler } from '../../src/functions/hosted-zone-dkim-verification-records.on-event-handler';
 
 const sesClientMock = mockClient(SESClient);

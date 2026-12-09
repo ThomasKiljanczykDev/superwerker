@@ -1,5 +1,3 @@
-import 'aws-sdk-client-mock-jest/vitest';
-
 import { CreateKeyCommand, EnableKeyRotationCommand, KMSClient } from '@aws-sdk/client-kms';
 import {
   AccountOwnerNotVerifiedException,
