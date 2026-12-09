@@ -2,10 +2,17 @@ import { execFileSync } from 'child_process';
 import { copyFileSync, mkdirSync, readFileSync } from 'fs';
 import * as path from 'path';
 
-interface FileAsset {
-  source: { path: string; packaging: 'file' | 'zip-directory' | 'zip' };
-  destinations: Record<string, { objectKey: string }>;
-}
+import * as z from 'zod/mini';
+
+const AssetManifest = z.object({
+  files: z.record(
+    z.string(),
+    z.object({
+      source: z.object({ path: z.string(), packaging: z.enum(['file', 'zip-directory', 'zip']) }),
+      destinations: z.record(z.string(), z.object({ objectKey: z.string() })),
+    }),
+  ),
+});
 
 // Lays out every file asset of a synthesized cloud assembly under <outDir>/<objectKey>, so the tree
 // can be uploaded to an S3 bucket as is. Mirrors what `cdk-assets publish` uploads, without AWS access.
@@ -15,9 +22,7 @@ if (!assemblyDir || !outDir) {
   process.exit(1);
 }
 
-const manifest = JSON.parse(readFileSync(path.join(assemblyDir, 'SuperwerkerStack.assets.json'), 'utf-8')) as {
-  files: Record<string, FileAsset>;
-};
+const manifest = AssetManifest.parse(JSON.parse(readFileSync(path.join(assemblyDir, 'SuperwerkerStack.assets.json'), 'utf-8')));
 
 for (const asset of Object.values(manifest.files)) {
   const source = path.join(assemblyDir, asset.source.path);

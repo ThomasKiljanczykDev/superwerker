@@ -26,10 +26,18 @@ const TRANSIENT: [RegExp, string][] = [
   [/InternalError|ServiceUnavailable|RequestTimeout|BadGateway|GatewayTimeout|(?:status|HTTP|code)\D{0,3}5\d\d\b/i, 'server error'],
 ];
 
+// execFileSync errors carry the child's output on `stderr`/`stdout`, as a Buffer or a string.
+export const processOutput = (error: unknown, stream: 'stderr' | 'stdout'): string | undefined => {
+  if (typeof error !== 'object' || error === null) {
+    return undefined;
+  }
+  const value: unknown = Reflect.get(error, stream);
+  return typeof value === 'string' || Buffer.isBuffer(value) ? value.toString() : undefined;
+};
+
 const textOf = (error: unknown): string => {
   if (error instanceof Error) {
-    const { stderr, stdout } = error as Error & { stderr?: Buffer | string; stdout?: Buffer | string };
-    return [error.name, error.message, stderr?.toString(), stdout?.toString()].filter(Boolean).join('\n');
+    return [error.name, error.message, processOutput(error, 'stderr'), processOutput(error, 'stdout')].filter(Boolean).join('\n');
   }
   return String(error);
 };
