@@ -9,7 +9,7 @@ import { mockClient } from 'aws-sdk-client-mock';
 
 import { handler } from '../../src/functions/superwerker-bootstrap-function';
 
-var eventBridgeClientMock = mockClient(EventBridgeClient);
+const eventBridgeClientMock = mockClient(EventBridgeClient);
 
 describe('superwerker bootstrap function', () => {
   beforeEach(() => {

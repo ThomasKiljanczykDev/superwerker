@@ -1,7 +1,10 @@
 import { PublishCommand, SNSClient } from '@aws-sdk/client-sns';
+import type { Context } from 'aws-lambda';
 import { mockClient } from 'aws-sdk-client-mock';
 
 import { handler } from '../../src/functions/notification-opsitem-created';
+
+type OpsItemCreatedEvent = Parameters<typeof handler>[0];
 
 const snsClientMock = mockClient(SNSClient);
 const opsItemId = 'message_123';
@@ -41,8 +44,8 @@ describe('notifications_opsitems', () => {
             title: title,
           },
         },
-      },
-      {},
+      } as OpsItemCreatedEvent,
+      {} as Context,
     );
 
     expect(snsClientMock).toReceiveCommandTimes(PublishCommand, 1);
@@ -69,8 +72,8 @@ describe('notifications_opsitems', () => {
             title: titleLong,
           },
         },
-      },
-      {},
+      } as OpsItemCreatedEvent,
+      {} as Context,
     );
 
     expect(snsClientMock).toReceiveCommandTimes(PublishCommand, 1);

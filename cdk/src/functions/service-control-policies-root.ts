@@ -14,13 +14,13 @@ import type { CdkCustomResourceEvent, CdkCustomResourceResponse, Context } from 
 import { throttlingBackOff } from './utils/throttle';
 
 export async function handler(event: CdkCustomResourceEvent, _context: Context): Promise<CdkCustomResourceResponse> {
-  let client = new OrganizationsClient({ region: 'us-east-1' });
+  const client = new OrganizationsClient({ region: 'us-east-1' });
 
   switch (event.RequestType) {
     case 'Create':
       console.log('Creating Policy for: ', event.LogicalResourceId);
       try {
-        let rootId = await getRootId(client);
+        const rootId = await getRootId(client);
 
         const commandCreatePolicy = new CreatePolicyCommand({
           Type: PolicyType.SERVICE_CONTROL_POLICY,

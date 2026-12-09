@@ -13,7 +13,13 @@ const context = {
 const app = new App({ context });
 const stack = new SuperwerkerStack(app, 'stack', {});
 const template = Template.fromStack(stack);
-const resources = template.toJSON().Resources as { [key: string]: { [key: string]: any } };
+interface TemplateResource {
+  Type: string;
+  Condition?: string;
+  DependsOn?: string[];
+  Properties: { Parameters?: Record<string, unknown>; Name?: string };
+}
+const resources = template.toJSON().Resources as Record<string, TemplateResource>;
 
 describe('parameters', () => {
   test('only the supported parameters are exposed', () => {

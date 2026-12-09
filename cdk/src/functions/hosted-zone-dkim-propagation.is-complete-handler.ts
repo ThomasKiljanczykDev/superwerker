@@ -37,7 +37,7 @@ export async function handler(event: CdkCustomResourceEvent, _context: Context):
   }
 }
 
-function log(msg: any) {
+function log(msg: unknown) {
   console.log(JSON.stringify(msg));
 }
 

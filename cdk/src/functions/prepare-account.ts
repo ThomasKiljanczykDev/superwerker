@@ -36,7 +36,6 @@ export async function handler(event: CdkCustomResourceEvent, _context: Context):
   const bucketRetetionAccessLoggingParameterName = event.ResourceProperties.CONTROL_TOWER_BUCKET_RETENTION_ACCESS_LOGGING_PARAMETER;
 
   switch (event.RequestType) {
-    // @ts-ignore
     case 'Create':
     case 'Update':
       console.log('Creating organizations...');

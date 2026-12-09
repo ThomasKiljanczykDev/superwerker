@@ -12,10 +12,7 @@ export default defineConfig(
     ignores: ['**/*.js', '**/*.d.ts', '**/*.generated.ts', 'node_modules/', 'coverage/', 'cdk.out/', 'lib/'],
   },
 
-  // Registers the typescript parser and plugin without turning any rules on. Adopting
-  // tseslint.configs.recommended is worth doing, but it reports 48 pre-existing problems, so it is
-  // left for a change that can deal with them.
-  tseslint.configs.base,
+  tseslint.configs.recommended,
   importX.flatConfigs.typescript,
 
   // Formatting belongs to prettier, so every rule that would fight it is switched off. This is what
@@ -53,6 +50,9 @@ export default defineConfig(
         },
       ],
 
+      // Same convention as tsc's noUnusedParameters: Lambda handlers keep the `_context` parameter.
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+
       'no-shadow': 'off',
       '@typescript-eslint/no-shadow': 'error',
       '@typescript-eslint/no-floating-promises': 'error',
@@ -73,6 +73,15 @@ export default defineConfig(
           ],
         },
       ],
+    },
+  },
+
+  {
+    // CommonJS by design: inlined into a template as ZipFile source, see the file header.
+    files: ['**/*.cjs'],
+    languageOptions: { sourceType: 'commonjs', globals: globals.node },
+    rules: {
+      '@typescript-eslint/no-require-imports': 'off',
     },
   },
 );
