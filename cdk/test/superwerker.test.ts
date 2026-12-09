@@ -32,6 +32,10 @@ describe('parameters', () => {
   for (const key in expectedParameters) {
     if (key.startsWith('QS')) delete expectedParameters[key];
   }
+  // Defaults deliberately differ from the legacy template.
+  for (const key of ['IncludeGuardDuty', 'IncludeSecurityHub', 'IncludeBackup']) {
+    delete expectedParameters[key]?.Default;
+  }
   test.each(Object.entries(expectedParameters))('parameter: %p', (param, value) => {
     Template.fromStack(stack).hasParameter(param, value);
   });

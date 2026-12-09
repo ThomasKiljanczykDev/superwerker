@@ -67,21 +67,21 @@ export class SuperwerkerStack extends Stack {
       type: 'String',
       description: 'Enable Amazon GuardDuty',
       allowedValues: ['Yes', 'No'],
-      default: 'Yes',
+      default: 'No',
     });
 
     const includeSecurityHub = new CfnParameter(this, 'IncludeSecurityHub', {
       type: 'String',
       description: 'Enable AWS Security Hub',
       allowedValues: ['Yes', 'No'],
-      default: 'Yes',
+      default: 'No',
     });
 
     const includeBackup = new CfnParameter(this, 'IncludeBackup', {
       type: 'String',
       description: 'Enable automated backups',
       allowedValues: ['Yes', 'No'],
-      default: 'Yes',
+      default: 'No',
     });
 
     const includeServiceControlPolicies = new CfnParameter(this, 'IncludeServiceControlPolicies', {
