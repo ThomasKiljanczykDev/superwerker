@@ -28,7 +28,7 @@ From the root:
 pnpm lint:check      # eslint over both packages and prettier --check (pnpm lint fixes eslint findings)
 pnpm typecheck       # tsc --noEmit in each package
 pnpm test            # vitest in each package
-pnpm format          # prettier --write
+pnpm format          # prettier --write (cached in .cache/prettier/)
 ```
 
 `tsc` and `eslint` keep caches in `.cache/` (gitignored). Delete it if results look stale: the eslint cache is per file, so a change to one file does not re-check type-aware rules in files that depend on it.

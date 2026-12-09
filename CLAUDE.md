@@ -22,7 +22,7 @@ The repo is a pnpm workspace (`pnpm-workspace.yaml`) with one root `pnpm-lock.ya
   - `src/scripts/`: release and verification scripts, run with `tsx`.
   - `test/`: stack tests, `snapshot.test.ts` (all templates), handler tests in `test/functions/`.
 - `cleanup/close-org-accounts-cdk/`: a separate CDK app with one Python Lambda that closes suspended accounts.
-- `.cache/` (ignored by Git): the eslint cache and `pnpm compare` baselines.
+- `.cache/` (ignored by Git): the eslint and prettier caches and `pnpm compare` baselines.
   Each package keeps `.cache/tsc.tsbuildinfo`.
 
 ## Commands
@@ -35,7 +35,7 @@ From the root:
 |---|---|
 | `pnpm lint` | eslint with `--fix` |
 | `pnpm lint:check` | eslint and `prettier --check`, as in CI |
-| `pnpm format` | `prettier --write` |
+| `pnpm format` | `prettier --write` (cached in `.cache/prettier/`) |
 | `pnpm typecheck` | `tsc --noEmit` in each package |
 | `pnpm test` | vitest in each package. `pnpm test -u` updates the snapshots in `cdk/test/__snapshots__/` |
 | `pnpm compare` | runs `pnpm compare` of `cdk/`, see [Verify a change](#verify-a-change) |

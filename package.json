@@ -9,8 +9,8 @@
   "scripts": {
     "prepare": "husky",
     "lint": "eslint --cache --cache-strategy content --cache-location .cache/eslint/ --fix .",
-    "lint:check": "eslint --cache --cache-strategy content --cache-location .cache/eslint/ . && prettier --check \"**/*.{ts,mjs,js,cjs,json,yml,yaml}\"",
-    "format": "prettier --write \"**/*.{ts,mjs,js,cjs,json,yml,yaml}\"",
+    "lint:check": "eslint --cache --cache-strategy content --cache-location .cache/eslint/ . && prettier --cache --cache-strategy content --cache-location .cache/prettier/cache.json --check \"**/*.{ts,mjs,js,cjs,json,yml,yaml}\"",
+    "format": "prettier --cache --cache-strategy content --cache-location .cache/prettier/cache.json --write \"**/*.{ts,mjs,js,cjs,json,yml,yaml}\"",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "synth": "pnpm -r synth",
