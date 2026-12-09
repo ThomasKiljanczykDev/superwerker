@@ -181,6 +181,7 @@ describe('service control policies', () => {
     expect(organizationClientMock).toHaveReceivedCommandWith(DeletePolicyCommand, {
       PolicyId: policyId,
     });
+    expect(organizationClientMock).toHaveReceivedCommandTimes(ListPoliciesCommand, 1);
   });
 
   it('no root account found in organization', async () => {

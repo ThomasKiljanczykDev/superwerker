@@ -78,7 +78,7 @@ export async function handler(event: CdkCustomResourceEvent, _context: Context):
         await throttlingBackOff(() => client.send(commandDetachPolicy));
 
         const commandDeletePolicy = new DeletePolicyCommand({
-          PolicyId: await getPolicyId(client, event.ResourceProperties.scpName),
+          PolicyId: policyId,
         });
 
         await throttlingBackOff(() => client.send(commandDeletePolicy));
