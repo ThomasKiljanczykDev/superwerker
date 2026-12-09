@@ -188,12 +188,6 @@ importers:
 
   .:
     dependencies:
-      '@aws-cdk/aws-lambda-python-alpha':
-        specifier: ^2.261.0-alpha.0
-        version: 2.261.0-alpha.0(aws-cdk-lib@2.261.0(constructs@10.6.0))(constructs@10.6.0)
-      '@aws-sdk/client-controltower':
-        specifier: ^3.940.0
-        version: 3.940.0
       '@aws-sdk/client-eventbridge':
         specifier: ^3.940.0
         version: 3.940.0
@@ -203,9 +197,6 @@ importers:
       '@aws-sdk/client-organizations':
         specifier: ^3.940.0
         version: 3.940.0
-      '@aws-sdk/client-securityhub':
-        specifier: ^3.940.0
-        version: 3.940.0
       '@aws-sdk/client-ses':
         specifier: ^3.940.0
         version: 3.940.0
@@ -213,9 +204,6 @@ importers:
         specifier: ^3.940.0
         version: 3.940.0
       '@aws-sdk/client-ssm':
-        specifier: ^3.940.0
-        version: 3.940.0
-      '@aws-sdk/client-sts':
         specifier: ^3.940.0
         version: 3.940.0
       '@aws-sdk/credential-provider-node':
@@ -345,13 +333,6 @@ packages:
   '@aws-cdk/asset-node-proxy-agent-v6@2.1.2':
     resolution: {integrity: sha512-pDiuqH+qY3zM9lhhLjbKJ1tnKOHzQ2V4Wr/3qsxyKeKAkuPMI/BVGvZG1PbrikUw949cGVTfVEt4ETKKYnrj0Q==}
 
-  '@aws-cdk/aws-lambda-python-alpha@2.261.0-alpha.0':
-    resolution: {integrity: sha512-mmC7+FDeqswihxnUopXEJyvNFPxLpFPfhdOG9PdQQBJA5fw55rSRCPMchSIWW+SMjEhyoKjaazsdjXv321Jipg==}
-    engines: {node: '>= 20.0.0'}
-    peerDependencies:
-      aws-cdk-lib: ^2.261.0
-      constructs: ^10.5.0
-
   '@aws-cdk/cloud-assembly-schema@54.10.0':
     resolution: {integrity: sha512-G0uTune/+jvpCf3CkPUbFBMGgRJYh4NPJuvzzBHS7kLgT7EaKX5bOYBR0+VrVr4hEoCs3YlSK8uEr6AZYSIq/Q==}
     engines: {node: '>= 18.0.0'}
@@ -372,10 +353,6 @@ packages:
   '@aws-crypto/util@5.2.0':
     resolution: {integrity: sha512-4RkU9EsI6ZpBve5fseQlGNUWKMa1RLPQ1dnjnQoe07ldfIzcsGb5hC5W0Dm7u423KWzawlrpbjXBrXCEv9zazQ==}
 
-  '@aws-sdk/client-controltower@3.940.0':
-    resolution: {integrity: sha512-gZQCHpXTh7QA03TL0+DlrvLeQOmlkXlQ1Z0v1UKwqq5fitmY1r8j3pbBWtWLHEBxylijw2rVcW2f09R+R+x2Fw==}
-    engines: {node: '>=18.0.0'}
-
   '@aws-sdk/client-eventbridge@3.940.0':
     resolution: {integrity: sha512-vAKewq8RpbWyemHxcY8th+v22oRHF0PNuTL1O5abRNL0Qubv079OhQ4XRDnJctLc9y/OLHFrHMX4ANSm1CvbYw==}
     engines: {node: '>=18.0.0'}
@@ -386,10 +363,6 @@ packages:
 
   '@aws-sdk/client-organizations@3.940.0':
     resolution: {integrity: sha512-Qi21OAzcWnQEV4jmRB581XYCB55TI/9a7858qB3swecQfL9eCEmOoDVsvBHQLhHcIvU4lsHPP3S4DZ6G8ETZXw==}
-    engines: {node: '>=18.0.0'}
-
-  '@aws-sdk/client-securityhub@3.940.0':
-    resolution: {integrity: sha512-k5YdjgWCID5UTAkYs/FK2CZRb3AMBJXlo61lPtgvo0wpB5uIT23VzaxdwGpHGvSeOkb9VI7KpLYEQl33ZLXd/g==}
     engines: {node: '>=18.0.0'}
 
   '@aws-sdk/client-ses@3.940.0':
@@ -406,10 +379,6 @@ packages:
 
   '@aws-sdk/client-sso@3.940.0':
     resolution: {integrity: sha512-SdqJGWVhmIURvCSgkDditHRO+ozubwZk9aCX9MK8qxyOndhobCndW1ozl3hX9psvMAo9Q4bppjuqy/GHWpjB+A==}
-    engines: {node: '>=18.0.0'}
-
-  '@aws-sdk/client-sts@3.940.0':
-    resolution: {integrity: sha512-cjvvaEvvlH2yLx0evcG930Cel77mNlTCyD7uiq1juJkjnkgxDDPBa145oanxUl8WCa5UVDURpQ4ImlWqMyodLQ==}
     engines: {node: '>=18.0.0'}
 
   '@aws-sdk/core@3.940.0':
@@ -3414,11 +3383,6 @@ snapshots:
 
   '@aws-cdk/asset-node-proxy-agent-v6@2.1.2': {}
 
-  '@aws-cdk/aws-lambda-python-alpha@2.261.0-alpha.0(aws-cdk-lib@2.261.0(constructs@10.6.0))(constructs@10.6.0)':
-    dependencies:
-      aws-cdk-lib: 2.261.0(constructs@10.6.0)
-      constructs: 10.6.0
-
   '@aws-cdk/cloud-assembly-schema@54.10.0': {}
 
   '@aws-crypto/sha256-browser@5.2.0':
@@ -3446,50 +3410,6 @@ snapshots:
       '@aws-sdk/types': 3.936.0
       '@smithy/util-utf8': 2.3.0
       tslib: 2.8.1
-
-  '@aws-sdk/client-controltower@3.940.0':
-    dependencies:
-      '@aws-crypto/sha256-browser': 5.2.0
-      '@aws-crypto/sha256-js': 5.2.0
-      '@aws-sdk/core': 3.940.0
-      '@aws-sdk/credential-provider-node': 3.940.0
-      '@aws-sdk/middleware-host-header': 3.936.0
-      '@aws-sdk/middleware-logger': 3.936.0
-      '@aws-sdk/middleware-recursion-detection': 3.936.0
-      '@aws-sdk/middleware-user-agent': 3.940.0
-      '@aws-sdk/region-config-resolver': 3.936.0
-      '@aws-sdk/types': 3.936.0
-      '@aws-sdk/util-endpoints': 3.936.0
-      '@aws-sdk/util-user-agent-browser': 3.936.0
-      '@aws-sdk/util-user-agent-node': 3.940.0
-      '@smithy/config-resolver': 4.4.3
-      '@smithy/core': 3.18.6
-      '@smithy/fetch-http-handler': 5.3.6
-      '@smithy/hash-node': 4.2.5
-      '@smithy/invalid-dependency': 4.2.5
-      '@smithy/middleware-content-length': 4.2.5
-      '@smithy/middleware-endpoint': 4.3.13
-      '@smithy/middleware-retry': 4.4.13
-      '@smithy/middleware-serde': 4.2.6
-      '@smithy/middleware-stack': 4.2.5
-      '@smithy/node-config-provider': 4.3.5
-      '@smithy/node-http-handler': 4.4.5
-      '@smithy/protocol-http': 5.3.5
-      '@smithy/smithy-client': 4.9.9
-      '@smithy/types': 4.9.0
-      '@smithy/url-parser': 4.2.5
-      '@smithy/util-base64': 4.3.0
-      '@smithy/util-body-length-browser': 4.2.0
-      '@smithy/util-body-length-node': 4.2.1
-      '@smithy/util-defaults-mode-browser': 4.3.12
-      '@smithy/util-defaults-mode-node': 4.2.15
-      '@smithy/util-endpoints': 3.2.5
-      '@smithy/util-middleware': 4.2.5
-      '@smithy/util-retry': 4.2.5
-      '@smithy/util-utf8': 4.2.0
-      tslib: 2.8.1
-    transitivePeerDependencies:
-      - aws-crt
 
   '@aws-sdk/client-eventbridge@3.940.0':
     dependencies:
@@ -3581,50 +3501,6 @@ snapshots:
       - aws-crt
 
   '@aws-sdk/client-organizations@3.940.0':
-    dependencies:
-      '@aws-crypto/sha256-browser': 5.2.0
-      '@aws-crypto/sha256-js': 5.2.0
-      '@aws-sdk/core': 3.940.0
-      '@aws-sdk/credential-provider-node': 3.940.0
-      '@aws-sdk/middleware-host-header': 3.936.0
-      '@aws-sdk/middleware-logger': 3.936.0
-      '@aws-sdk/middleware-recursion-detection': 3.936.0
-      '@aws-sdk/middleware-user-agent': 3.940.0
-      '@aws-sdk/region-config-resolver': 3.936.0
-      '@aws-sdk/types': 3.936.0
-      '@aws-sdk/util-endpoints': 3.936.0
-      '@aws-sdk/util-user-agent-browser': 3.936.0
-      '@aws-sdk/util-user-agent-node': 3.940.0
-      '@smithy/config-resolver': 4.4.3
-      '@smithy/core': 3.18.6
-      '@smithy/fetch-http-handler': 5.3.6
-      '@smithy/hash-node': 4.2.5
-      '@smithy/invalid-dependency': 4.2.5
-      '@smithy/middleware-content-length': 4.2.5
-      '@smithy/middleware-endpoint': 4.3.13
-      '@smithy/middleware-retry': 4.4.13
-      '@smithy/middleware-serde': 4.2.6
-      '@smithy/middleware-stack': 4.2.5
-      '@smithy/node-config-provider': 4.3.5
-      '@smithy/node-http-handler': 4.4.5
-      '@smithy/protocol-http': 5.3.5
-      '@smithy/smithy-client': 4.9.9
-      '@smithy/types': 4.9.0
-      '@smithy/url-parser': 4.2.5
-      '@smithy/util-base64': 4.3.0
-      '@smithy/util-body-length-browser': 4.2.0
-      '@smithy/util-body-length-node': 4.2.1
-      '@smithy/util-defaults-mode-browser': 4.3.12
-      '@smithy/util-defaults-mode-node': 4.2.15
-      '@smithy/util-endpoints': 3.2.5
-      '@smithy/util-middleware': 4.2.5
-      '@smithy/util-retry': 4.2.5
-      '@smithy/util-utf8': 4.2.0
-      tslib: 2.8.1
-    transitivePeerDependencies:
-      - aws-crt
-
-  '@aws-sdk/client-securityhub@3.940.0':
     dependencies:
       '@aws-crypto/sha256-browser': 5.2.0
       '@aws-crypto/sha256-js': 5.2.0
@@ -3807,50 +3683,6 @@ snapshots:
       '@aws-crypto/sha256-browser': 5.2.0
       '@aws-crypto/sha256-js': 5.2.0
       '@aws-sdk/core': 3.940.0
-      '@aws-sdk/middleware-host-header': 3.936.0
-      '@aws-sdk/middleware-logger': 3.936.0
-      '@aws-sdk/middleware-recursion-detection': 3.936.0
-      '@aws-sdk/middleware-user-agent': 3.940.0
-      '@aws-sdk/region-config-resolver': 3.936.0
-      '@aws-sdk/types': 3.936.0
-      '@aws-sdk/util-endpoints': 3.936.0
-      '@aws-sdk/util-user-agent-browser': 3.936.0
-      '@aws-sdk/util-user-agent-node': 3.940.0
-      '@smithy/config-resolver': 4.4.3
-      '@smithy/core': 3.18.6
-      '@smithy/fetch-http-handler': 5.3.6
-      '@smithy/hash-node': 4.2.5
-      '@smithy/invalid-dependency': 4.2.5
-      '@smithy/middleware-content-length': 4.2.5
-      '@smithy/middleware-endpoint': 4.3.13
-      '@smithy/middleware-retry': 4.4.13
-      '@smithy/middleware-serde': 4.2.6
-      '@smithy/middleware-stack': 4.2.5
-      '@smithy/node-config-provider': 4.3.5
-      '@smithy/node-http-handler': 4.4.5
-      '@smithy/protocol-http': 5.3.5
-      '@smithy/smithy-client': 4.9.9
-      '@smithy/types': 4.9.0
-      '@smithy/url-parser': 4.2.5
-      '@smithy/util-base64': 4.3.0
-      '@smithy/util-body-length-browser': 4.2.0
-      '@smithy/util-body-length-node': 4.2.1
-      '@smithy/util-defaults-mode-browser': 4.3.12
-      '@smithy/util-defaults-mode-node': 4.2.15
-      '@smithy/util-endpoints': 3.2.5
-      '@smithy/util-middleware': 4.2.5
-      '@smithy/util-retry': 4.2.5
-      '@smithy/util-utf8': 4.2.0
-      tslib: 2.8.1
-    transitivePeerDependencies:
-      - aws-crt
-
-  '@aws-sdk/client-sts@3.940.0':
-    dependencies:
-      '@aws-crypto/sha256-browser': 5.2.0
-      '@aws-crypto/sha256-js': 5.2.0
-      '@aws-sdk/core': 3.940.0
-      '@aws-sdk/credential-provider-node': 3.940.0
       '@aws-sdk/middleware-host-header': 3.936.0
       '@aws-sdk/middleware-logger': 3.936.0
       '@aws-sdk/middleware-recursion-detection': 3.936.0

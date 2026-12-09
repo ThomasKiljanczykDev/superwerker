@@ -2,14 +2,11 @@ import { CfnCondition, CfnParameter, CfnStack, Fn, Stack, StackProps } from 'aws
 import { Construct } from 'constructs';
 
 import { GenerateEmailAddress } from '../constructs/generate-email-address';
-import { BackupStack } from './backup';
 import { BudgetStack } from './budget';
 import { ControlTowerStack } from './control-tower';
-import { GuardDutyStack } from './guardduty';
 import { NotificationsStack } from './notifications';
 import { PrepareStack } from './prepare';
 import { RootmailStack } from './rootmail';
-import { SecurityHubStack } from './security-hub';
 import { ServiceControlPoliciesStack } from './sevice-control-policies';
 
 export interface SuperwerkerStackProps extends StackProps {
@@ -60,27 +57,6 @@ export class SuperwerkerStack extends Stack {
       description: 'Enable AWS Budgets alarm for monthly AWS spending',
       allowedValues: ['Yes', 'No'],
       default: 'Yes',
-    });
-
-    const includeGuardDuty = new CfnParameter(this, 'IncludeGuardDuty', {
-      type: 'String',
-      description: 'Enable Amazon GuardDuty',
-      allowedValues: ['Yes', 'No'],
-      default: 'No',
-    });
-
-    const includeSecurityHub = new CfnParameter(this, 'IncludeSecurityHub', {
-      type: 'String',
-      description: 'Enable AWS Security Hub',
-      allowedValues: ['Yes', 'No'],
-      default: 'No',
-    });
-
-    const includeBackup = new CfnParameter(this, 'IncludeBackup', {
-      type: 'String',
-      description: 'Enable automated backups',
-      allowedValues: ['Yes', 'No'],
-      default: 'No',
     });
 
     const includeServiceControlPolicies = new CfnParameter(this, 'IncludeServiceControlPolicies', {
@@ -135,18 +111,6 @@ export class SuperwerkerStack extends Stack {
      * optional components
      */
 
-    // Backup
-    const backupCondition = new CfnCondition(this, 'IncludeBackupCondition', {
-      expression: Fn.conditionEquals(includeBackup, 'Yes'),
-    });
-    backupCondition.overrideLogicalId('IncludeBackup');
-    const backupStack = new BackupStack(this, 'Backup', {
-      description: 'Sets up backup configuration and policies.',
-    });
-    backupStack.addDependency(controlTowerStack);
-    (backupStack.node.defaultChild as CfnStack).overrideLogicalId('Backup');
-    (backupStack.node.defaultChild as CfnStack).cfnOptions.condition = backupCondition;
-
     // Budgets
     const budgetCondition = new CfnCondition(this, 'IncludeBudgetCondition', {
       expression: Fn.conditionEquals(includeBudget, 'Yes'),
@@ -155,15 +119,6 @@ export class SuperwerkerStack extends Stack {
     const budgetStack = new BudgetStack(this, 'Budget', {});
     (budgetStack.node.defaultChild as CfnStack).overrideLogicalId('Budget');
     (budgetStack.node.defaultChild as CfnStack).cfnOptions.condition = budgetCondition;
-
-    // GuardDuty
-    const guardDutyCondition = new CfnCondition(this, 'IncludeGuardDutyCondition', {
-      expression: Fn.conditionEquals(includeGuardDuty, 'Yes'),
-    });
-    guardDutyCondition.overrideLogicalId('IncludeGuardDuty');
-    const guardDutyStack = new GuardDutyStack(this, 'GuardDuty', {});
-    (guardDutyStack.node.defaultChild as CfnStack).overrideLogicalId('GuardDuty');
-    (guardDutyStack.node.defaultChild as CfnStack).cfnOptions.condition = guardDutyCondition;
 
     // Notifications
     const notificationsCondition = new CfnCondition(this, 'IncludeNotificationsCondition', {
@@ -178,17 +133,6 @@ export class SuperwerkerStack extends Stack {
     notificationsStack.addDependency(rootMailStack);
     (notificationsStack.node.defaultChild as CfnStack).overrideLogicalId('Notifications');
     (notificationsStack.node.defaultChild as CfnStack).cfnOptions.condition = notificationsCondition;
-
-    // SecurityHub
-    const securityHubCondition = new CfnCondition(this, 'IncludeSecurityHubCondition', {
-      expression: Fn.conditionEquals(includeSecurityHub, 'Yes'),
-    });
-    securityHubCondition.overrideLogicalId('IncludeSecurityHub');
-    const securityHubStack = new SecurityHubStack(this, 'SecurityHub', {});
-    (securityHubStack.node.defaultChild as CfnStack).overrideLogicalId('SecurityHub');
-    (securityHubStack.node.defaultChild as CfnStack).cfnOptions.condition = securityHubCondition;
-    // Following line is needed for SecHub rolled out via Custom Resources, not SSM Automation
-    // securityHubStack.addDependency(controlTowerStack);
 
     // ServiceControlPolicies
     const serviceControlPoliciesCondition = new CfnCondition(this, 'IncludeServiceControlPoliciesCondition', {

@@ -8,16 +8,10 @@ import { SuperwerkerStack } from '../src/stacks/superwerker';
 // here deliberately - including when it changes because aws-cdk-lib was upgraded.
 const EXPECTED_RUNTIMES = ['nodejs24.x', 'python3.14'];
 
-// Masked: asset hashes vary by machine; the org-access physical resource id comes from Date.now()
-// at synth time (backup.ts).
-const stabilize = (template: object): object =>
-  JSON.parse(
-    JSON.stringify(template)
-      .replace(/[a-f0-9]{64}/g, 'ASSET_HASH')
-      .replace(/\\"id\\":\\"\d{13}\\"/g, '\\"id\\":\\"SYNTH_TIMESTAMP\\"'),
-  );
+// Masked: asset hashes vary by machine.
+const stabilize = (template: object): object => JSON.parse(JSON.stringify(template).replace(/[a-f0-9]{64}/g, 'ASSET_HASH'));
 
-// Bundling needs esbuild and Docker, and is not what these assertions are about.
+// Bundling needs esbuild, and is not what these assertions are about.
 const app = new App({ context: { [BUNDLING_STACKS]: [] } });
 const superwerkerStack = new SuperwerkerStack(app, 'SuperwerkerStack', { version: '0.0.0-TEST' });
 
