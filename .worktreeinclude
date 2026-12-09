@@ -1,0 +1,3 @@
+# Files ignored by Git that Claude Code copies into new worktrees: https://code.claude.com/docs/en/worktrees
+# Matches .cache/ at the root (eslint and prettier caches, `pnpm compare` baselines) and in each package (tsc build info).
+.cache/
