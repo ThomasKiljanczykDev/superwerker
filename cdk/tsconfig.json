@@ -5,7 +5,6 @@
     // javascript through node, so relative imports do not need the ".js" extension node16 wants.
     "module": "esnext",
     "moduleResolution": "bundler",
-    "rootDirs": ["src", "test"],
     // Under noEmit, still makes tsc report declaration emit errors.
     "declaration": true,
     "noEmit": true,
