@@ -7,7 +7,7 @@ import { ControlTowerStack } from './control-tower';
 import { NotificationsStack } from './notifications';
 import { PrepareStack } from './prepare';
 import { RootmailStack } from './rootmail';
-import { ServiceControlPoliciesStack } from './sevice-control-policies';
+import { ServiceControlPoliciesStack } from './service-control-policies';
 
 export interface SuperwerkerStackProps extends StackProps {
   readonly version?: string;
