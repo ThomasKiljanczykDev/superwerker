@@ -93,8 +93,8 @@ describe('create organizations function', () => {
       .on(CreateOrganizationCommand)
       .rejects(new AccountOwnerNotVerifiedException({ message: 'dummy message', $metadata: {} }));
 
-    try {
-      await handler(
+    await expect(
+      handler(
         {
           RequestType: 'Create',
           ResourceProperties: {
@@ -103,10 +103,8 @@ describe('create organizations function', () => {
           },
         } as unknown as CloudFormationCustomResourceCreateEvent,
         {} as Context,
-      );
-    } catch (e) {
-      expect(e).toMatchObject(new Error('Unexpected error while creating organization: AccountOwnerNotVerifiedException: dummy message'));
-    }
+      ),
+    ).rejects.toThrow('Unexpected error while creating organization: AccountOwnerNotVerifiedException: dummy message');
   });
 
   it('ignore ssm already existing', async () => {
@@ -142,8 +140,8 @@ describe('create organizations function', () => {
 
     ssmClientMock.on(PutParameterCommand).rejects(new ParameterLimitExceeded({ message: 'dummy message', $metadata: {} }));
 
-    try {
-      await handler(
+    await expect(
+      handler(
         {
           RequestType: 'Create',
           ResourceProperties: {
@@ -154,10 +152,8 @@ describe('create organizations function', () => {
           },
         } as unknown as CloudFormationCustomResourceCreateEvent,
         {} as Context,
-      );
-    } catch (e) {
-      expect(e).toMatchObject(new Error('Unexpected error while creating SSM Parameter: ParameterLimitExceeded: dummy message'));
-    }
+      ),
+    ).rejects.toThrow('Unexpected error while creating SSM Parameter: ParameterLimitExceeded: dummy message');
   });
 
   it('Return response when cloudformation wait condition signal request fails', async () => {
@@ -196,8 +192,8 @@ describe('create organizations function', () => {
 
     ssmClientMock.on(PutParameterCommand).rejects(new ParameterLimitExceeded({ message: 'dummy message', $metadata: {} }));
 
-    try {
-      await handler(
+    await expect(
+      handler(
         {
           RequestType: 'Update',
           ResourceProperties: {
@@ -208,10 +204,8 @@ describe('create organizations function', () => {
           },
         } as unknown as CloudFormationCustomResourceUpdateEvent,
         {} as Context,
-      );
-    } catch (e) {
-      expect(e).toMatchObject(new Error('Unexpected error while creating SSM Parameter: ParameterLimitExceeded: dummy message'));
-    }
+      ),
+    ).rejects.toThrow('Unexpected error while creating SSM Parameter: ParameterLimitExceeded: dummy message');
   });
 
   it('Custom Resource Delete', async () => {
