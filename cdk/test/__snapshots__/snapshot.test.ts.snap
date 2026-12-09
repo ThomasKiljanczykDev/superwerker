@@ -2,6 +2,8 @@
 
 exports[`lambda runtimes > inventory matches snapshot 1`] = `
 {
+  "SuperwerkerStack/ControlTower/superwerkersecurityouplacementproviderframeworkonEvent87C1481C": "nodejs24.x",
+  "SuperwerkerStack/ControlTower/superwerkersecurityouplacementprovidersecurityouplacementoneventF37D5704": "nodejs26.x",
   "SuperwerkerStack/ControlTower/superwerkersuperwerkerbootstrapproviderframeworkonEvent4FEA0504": "nodejs24.x",
   "SuperwerkerStack/ControlTower/superwerkersuperwerkerbootstrapprovidersuperwerkerbootstrapprovideronevent83FC5BFC": "nodejs26.x",
   "SuperwerkerStack/Notifications/NotificationOpsItemCreated": "nodejs26.x",
@@ -864,25 +866,21 @@ exports[`templates > SuperwerkerStack/ControlTower matches snapshot 1`] = `
           ],
           "Version": "2012-10-17",
         },
-        "Path": "/service-role/",
-        "Policies": [
+        "ManagedPolicyArns": [
           {
-            "PolicyDocument": {
-              "Statement": [
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
                 {
-                  "Action": [
-                    "logs:CreateLogStream",
-                    "logs:PutLogEvents",
-                  ],
-                  "Effect": "Allow",
-                  "Resource": "arn:aws:logs:*:*:log-group:aws-controltower/CloudTrailLogs:*",
+                  "Ref": "AWS::Partition",
                 },
+                ":iam::aws:policy/service-role/AWSControlTowerCloudTrailRolePolicy",
               ],
-              "Version": "2012-10-17",
-            },
-            "PolicyName": "AWSControlTowerCloudTrailRolePolicy",
+            ],
           },
         ],
+        "Path": "/service-role/",
         "RoleName": "AWSControlTowerCloudTrailRole",
       },
       "Type": "AWS::IAM::Role",
@@ -995,11 +993,15 @@ exports[`templates > SuperwerkerStack/ControlTower matches snapshot 1`] = `
         "AWSControlTowerConfigAggregatorRoleForOrganizations",
         "AWSControlTowerStackSetRole",
         "LogArchiveAccount",
+        "SecurityOuPlacement9BF99593",
       ],
       "Properties": {
         "Manifest": {
           "accessManagement": {
             "enabled": true,
+          },
+          "backup": {
+            "enabled": false,
           },
           "centralizedLogging": {
             "accountId": {
@@ -1019,16 +1021,26 @@ exports[`templates > SuperwerkerStack/ControlTower matches snapshot 1`] = `
             },
             "enabled": true,
           },
+          "config": {
+            "accountId": {
+              "Fn::GetAtt": [
+                "AuditAccount",
+                "AccountId",
+              ],
+            },
+            "configurations": {
+              "accessLoggingBucket": {
+                "retentionDays": "{{resolve:ssm:/superwerker/controltower/bucket_retention_access_logging}}",
+              },
+              "kmsKeyArn": "{{resolve:ssm:/superwerker/controltower/kms_key}}",
+              "loggingBucket": {
+                "retentionDays": "{{resolve:ssm:/superwerker/controltower/bucket_retention_logging}}",
+              },
+            },
+            "enabled": true,
+          },
           "governedRegions": {
             "Ref": "GovernedRegionsParameterLookupParameter",
-          },
-          "organizationStructure": {
-            "sandbox": {
-              "name": "{{resolve:ssm:/superwerker/controltower/sandbox_ou_name}}",
-            },
-            "security": {
-              "name": "{{resolve:ssm:/superwerker/controltower/security_ou_name}}",
-            },
           },
           "securityRoles": {
             "accountId": {
@@ -1037,6 +1049,7 @@ exports[`templates > SuperwerkerStack/ControlTower matches snapshot 1`] = `
                 "AccountId",
               ],
             },
+            "enabled": true,
           },
         },
         "Tags": [
@@ -1045,7 +1058,7 @@ exports[`templates > SuperwerkerStack/ControlTower matches snapshot 1`] = `
             "Value": "superwerker",
           },
         ],
-        "Version": "{{resolve:ssm:/superwerker/controltower/version}}",
+        "Version": "4.0",
       },
       "Type": "AWS::ControlTower::LandingZone",
       "UpdateReplacePolicy": "Delete",
@@ -1077,6 +1090,34 @@ exports[`templates > SuperwerkerStack/ControlTower matches snapshot 1`] = `
       "Type": "AWS::SSM::Parameter",
       "UpdateReplacePolicy": "Delete",
     },
+    "SecurityOuPlacement9BF99593": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "AccountIds": [
+          {
+            "Fn::GetAtt": [
+              "LogArchiveAccount",
+              "AccountId",
+            ],
+          },
+          {
+            "Fn::GetAtt": [
+              "AuditAccount",
+              "AccountId",
+            ],
+          },
+        ],
+        "SecurityOuName": "{{resolve:ssm:/superwerker/controltower/security_ou_name}}",
+        "ServiceToken": {
+          "Fn::GetAtt": [
+            "superwerkersecurityouplacementproviderframeworkonEvent87C1481C",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "Custom::SecurityOuPlacement",
+      "UpdateReplacePolicy": "Delete",
+    },
     "SuperwerkerBootstrapBD2DE89B": {
       "DeletionPolicy": "Delete",
       "DependsOn": [
@@ -1091,6 +1132,233 @@ exports[`templates > SuperwerkerStack/ControlTower matches snapshot 1`] = `
         },
       },
       "Type": "Custom::SuperwerkerBootstrap",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "superwerkersecurityouplacementproviderframeworkonEvent87C1481C": {
+      "DependsOn": [
+        "superwerkersecurityouplacementproviderframeworkonEventServiceRoleDefaultPolicy51088AA3",
+        "superwerkersecurityouplacementproviderframeworkonEventServiceRole0EEF0D15",
+      ],
+      "Properties": {
+        "Code": {
+          "S3Bucket": {
+            "Fn::Sub": "cdk-hnb659fds-assets-\${AWS::AccountId}-\${AWS::Region}",
+          },
+          "S3Key": "ASSET_HASH.zip",
+        },
+        "Description": "AWS CDK resource provider framework - onEvent (SuperwerkerStack/ControlTower/superwerker.security-ou-placement-provider/security-ou-placement-provider)",
+        "Environment": {
+          "Variables": {
+            "USER_ON_EVENT_FUNCTION_ARN": {
+              "Fn::GetAtt": [
+                "superwerkersecurityouplacementprovidersecurityouplacementoneventF37D5704",
+                "Arn",
+              ],
+            },
+          },
+        },
+        "Handler": "framework.onEvent",
+        "LoggingConfig": {
+          "ApplicationLogLevel": "FATAL",
+          "LogFormat": "JSON",
+          "LogGroup": {
+            "Ref": "superwerkersecurityouplacementprovidersecurityouplacementproviderlogs04B01D0A",
+          },
+        },
+        "Role": {
+          "Fn::GetAtt": [
+            "superwerkersecurityouplacementproviderframeworkonEventServiceRole0EEF0D15",
+            "Arn",
+          ],
+        },
+        "Runtime": "nodejs24.x",
+        "Timeout": 900,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "superwerkersecurityouplacementproviderframeworkonEventServiceRole0EEF0D15": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition",
+                },
+                ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole",
+              ],
+            ],
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "superwerkersecurityouplacementproviderframeworkonEventServiceRoleDefaultPolicy51088AA3": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "lambda:InvokeFunction",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "superwerkersecurityouplacementprovidersecurityouplacementoneventF37D5704",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "superwerkersecurityouplacementprovidersecurityouplacementoneventF37D5704",
+                          "Arn",
+                        ],
+                      },
+                      ":*",
+                    ],
+                  ],
+                },
+              ],
+            },
+            {
+              "Action": "lambda:GetFunction",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "superwerkersecurityouplacementprovidersecurityouplacementoneventF37D5704",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "superwerkersecurityouplacementproviderframeworkonEventServiceRoleDefaultPolicy51088AA3",
+        "Roles": [
+          {
+            "Ref": "superwerkersecurityouplacementproviderframeworkonEventServiceRole0EEF0D15",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "superwerkersecurityouplacementprovidersecurityouplacementoneventF37D5704": {
+      "DependsOn": [
+        "superwerkersecurityouplacementprovidersecurityouplacementoneventServiceRoleDefaultPolicyB11964A3",
+        "superwerkersecurityouplacementprovidersecurityouplacementoneventServiceRole5AC3613A",
+      ],
+      "Properties": {
+        "Code": {
+          "S3Bucket": {
+            "Fn::Sub": "cdk-hnb659fds-assets-\${AWS::AccountId}-\${AWS::Region}",
+          },
+          "S3Key": "ASSET_HASH.zip",
+        },
+        "Handler": "index.handler",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "superwerkersecurityouplacementprovidersecurityouplacementoneventlogs219BBAFD",
+          },
+        },
+        "Role": {
+          "Fn::GetAtt": [
+            "superwerkersecurityouplacementprovidersecurityouplacementoneventServiceRole5AC3613A",
+            "Arn",
+          ],
+        },
+        "Runtime": "nodejs26.x",
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "superwerkersecurityouplacementprovidersecurityouplacementoneventServiceRole5AC3613A": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition",
+                },
+                ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole",
+              ],
+            ],
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "superwerkersecurityouplacementprovidersecurityouplacementoneventServiceRoleDefaultPolicyB11964A3": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "organizations:ListRoots",
+                "organizations:ListParents",
+                "organizations:ListOrganizationalUnitsForParent",
+                "organizations:CreateOrganizationalUnit",
+                "organizations:MoveAccount",
+              ],
+              "Effect": "Allow",
+              "Resource": "*",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "superwerkersecurityouplacementprovidersecurityouplacementoneventServiceRoleDefaultPolicyB11964A3",
+        "Roles": [
+          {
+            "Ref": "superwerkersecurityouplacementprovidersecurityouplacementoneventServiceRole5AC3613A",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "superwerkersecurityouplacementprovidersecurityouplacementoneventlogs219BBAFD": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "RetentionInDays": 30,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "superwerkersecurityouplacementprovidersecurityouplacementproviderlogs04B01D0A": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "RetentionInDays": 30,
+      },
+      "Type": "AWS::Logs::LogGroup",
       "UpdateReplacePolicy": "Delete",
     },
     "superwerkersuperwerkerbootstrapproviderframeworkonEvent4FEA0504": {
