@@ -1,6 +1,6 @@
 # Fork release
 
-`.github/workflows/fork-release.yml` builds, tests and synthesizes superwerker, uploads the template and assets to one S3 bucket through GitHub OIDC, and creates a GitHub Release. Upstream's `release.yml` is guarded to run only in `superwerker/superwerker`.
+`.github/workflows/fork-release.yml` builds, tests and synthesizes superwerker, uploads the template and assets to one S3 bucket through GitHub OIDC, and creates a GitHub Release.
 
 Trigger it with a tag matching `v*-tk.*` or manually with a version input, e.g. `1.3.0-tk.1`.
 
