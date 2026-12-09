@@ -17,7 +17,7 @@
     "@tsconfig/node26": "catalog:",
     "@types/async-retry": "^1.4.9",
     "@types/node": "catalog:",
-    "@vitest/coverage-v8": "^5.1.2",
+    "@vitest/coverage-v8": "catalog:",
     "aws-sdk-client-mock": "^4.1.0",
     "aws-sdk-client-mock-jest": "^4.1.0",
     "esbuild": "^0.27.7",
