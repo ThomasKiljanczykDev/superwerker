@@ -6,10 +6,8 @@
     "module": "esnext",
     "moduleResolution": "bundler",
     "rootDirs": ["src", "test"],
-    "outDir": "lib",
+    // Under noEmit, still makes tsc report declaration emit errors.
     "declaration": true,
-    "experimentalDecorators": true,
-    "sourceMap": true,
     "noEmit": true,
     // Defaulted by TypeScript 6, but esbuild only emits "use strict" in the CJS Lambda bundles when it is set here.
     "strict": true,
@@ -17,11 +15,8 @@
     "noImplicitReturns": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
-    "resolveJsonModule": true,
-    "stripInternal": true,
     // vitest runs with globals: true, so describe/it/expect/vi need declaring.
     "types": ["vitest/globals"]
   },
-  "include": ["src/**/*.ts", "test/**/*.ts", "test/**/*.d.ts", "vitest.config.ts"],
-  "exclude": ["cdk.out", "node_modules", "lib"]
+  "include": ["src/**/*.ts", "test/**/*.ts", "test/**/*.d.ts", "vitest.config.ts"]
 }
