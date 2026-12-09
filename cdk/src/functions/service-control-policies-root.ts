@@ -24,64 +24,9 @@ const denyLeavingOrganizationStatement = new PolicyStatement({
 export async function handler(event: CdkCustomResourceEvent, _context: Context): Promise<CdkCustomResourceResponse> {
   let client = new OrganizationsClient({ region: 'us-east-1' });
 
-  const partition = event.ResourceProperties.partition;
-
-  const secHubStatement = new PolicyStatement({
-    conditions: {
-      ArnNotLike: {
-        'aws:PrincipalARN': `arn:${partition}:iam::*:role/AWSControlTowerExecution`,
-      },
-    },
-    actions: [
-      'securityhub:DeleteInvitations',
-      'securityhub:DisableSecurityHub',
-      'securityhub:DisassociateFromMasterAccount',
-      'securityhub:DeleteMembers',
-      'securityhub:DisassociateMembers',
-    ],
-    resources: ['*'],
-    effect: Effect.DENY,
-    sid: 'SWProtectSecurityHub',
-  });
-
-  const backupStatement = new PolicyStatement({
-    conditions: {
-      ArnNotLike: {
-        'aws:PrincipalARN': `arn:${partition}:iam::*:role/stacksets-exec-*`,
-      },
-    },
-    actions: [
-      'iam:AttachRolePolicy',
-      'iam:CreateRole',
-      'iam:DeleteRole',
-      'iam:DeleteRolePermissionsBoundary',
-      'iam:DeleteRolePolicy',
-      'iam:DetachRolePolicy',
-      'iam:PutRolePermissionsBoundary',
-      'iam:PutRolePolicy',
-      'iam:UpdateAssumeRolePolicy',
-      'iam:UpdateRole',
-      'iam:UpdateRoleDescription',
-    ],
-    resources: [
-      `arn:${partition}:iam::*:role/service-role/AWSBackupDefaultServiceRole`,
-      `arn:${partition}:iam::*:role/SuperwerkerBackupTagsEnforcementRemediationRole`,
-    ],
-    effect: Effect.DENY,
-    sid: 'SWProtectBackup',
-  });
-
   const scpPolicyDocumentRoot = new PolicyDocument({
     statements: [denyLeavingOrganizationStatement],
   });
-
-  if (event.ResourceProperties.includeSecHub === 'Yes') {
-    scpPolicyDocumentRoot.addStatements(secHubStatement);
-  }
-
-  if (event.ResourceProperties.includeBackup === 'Yes') {
-    scpPolicyDocumentRoot.addStatements(backupStatement);
-  }
 
   switch (event.RequestType) {
     case 'Create':

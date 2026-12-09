@@ -518,14 +518,6 @@ exports[`templates > SuperwerkerStack matches snapshot 1`] = `
         "ControlTower",
       ],
       "Properties": {
-        "Parameters": {
-          "IncludeBackup": {
-            "Ref": "IncludeBackup",
-          },
-          "IncludeSecurityHub": {
-            "Ref": "IncludeSecurityHub",
-          },
-        },
         "TemplateURL": {
           "Fn::Join": [
             "",
@@ -7492,14 +7484,6 @@ exports[`templates > SuperwerkerStack/SecurityHub matches snapshot 1`] = `
 
 exports[`templates > SuperwerkerStack/ServiceControlPolicies matches snapshot 1`] = `
 {
-  "Parameters": {
-    "IncludeBackup": {
-      "Type": "String",
-    },
-    "IncludeSecurityHub": {
-      "Type": "String",
-    },
-  },
   "Resources": {
     "SCPRoot": {
       "DeletionPolicy": "Delete",
@@ -7509,15 +7493,6 @@ exports[`templates > SuperwerkerStack/ServiceControlPolicies matches snapshot 1`
             "superwerkerservicecontrolpolicyrootproviderframeworkonEvent9FF04BC1",
             "Arn",
           ],
-        },
-        "includeBackup": {
-          "Ref": "IncludeBackup",
-        },
-        "includeSecHub": {
-          "Ref": "IncludeSecurityHub",
-        },
-        "partition": {
-          "Ref": "AWS::Partition",
         },
         "scpName": "superwerker-root",
       },

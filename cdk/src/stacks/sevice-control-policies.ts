@@ -1,6 +1,6 @@
 import * as path from 'path';
 
-import { CfnParameter, CfnResource, CustomResource, Duration, NestedStack, NestedStackProps, Stack } from 'aws-cdk-lib';
+import { CfnResource, CustomResource, Duration, NestedStack, NestedStackProps, Stack } from 'aws-cdk-lib';
 import { Effect, PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import { Runtime } from 'aws-cdk-lib/aws-lambda';
 import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
@@ -11,20 +11,9 @@ export class ServiceControlPoliciesStack extends NestedStack {
   constructor(scope: Construct, id: string, props: NestedStackProps) {
     super(scope, id, props);
 
-    const includeBackup = new CfnParameter(this, 'IncludeBackup', {
-      type: 'String',
-    });
-
-    const includeSecurityHub = new CfnParameter(this, 'IncludeSecurityHub', {
-      type: 'String',
-    });
-
     const scpRoot = new CustomResource(this, 'SCPRoot', {
       serviceToken: ServiceControlPolicyRootProvider.getOrCreate(this),
       properties: {
-        includeSecHub: includeSecurityHub.valueAsString,
-        includeBackup: includeBackup.valueAsString,
-        partition: Stack.of(this).partition,
         scpName: 'superwerker-root',
       },
     });

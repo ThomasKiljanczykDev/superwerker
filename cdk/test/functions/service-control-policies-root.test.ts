@@ -70,9 +70,6 @@ describe('service control policies', () => {
       {
         RequestType: 'Create',
         ResourceProperties: {
-          includeSecHub: 'Yes',
-          includeBackup: 'Yes',
-          partition: 'eu-central-1',
           scpName: 'superwerker-root',
         },
       } as unknown as CloudFormationCustomResourceCreateEvent,
@@ -80,53 +77,10 @@ describe('service control policies', () => {
     );
 
     expect(response).toMatchObject({ SUCCESS: 'SCPs have been successfully created for Root account' });
-  });
 
-  it('create service control policy sechub', async () => {
-    organizationClientMock.on(ListRootsCommand).resolves({
-      Roots: [
-        {
-          Id: rootAccountId,
-          Name: rootAccountName,
-        },
-      ],
-    });
-
-    organizationClientMock.on(ListPoliciesCommand).resolves({
-      Policies: [
-        {
-          Name: scpName,
-          Id: logicalResourceId,
-          Description: description,
-        },
-      ],
-    });
-
-    organizationClientMock.on(CreatePolicyCommand).resolves({
-      Policy: {
-        PolicySummary: {
-          Name: scpName,
-          Id: policyId,
-        },
-      },
-    });
-
-    organizationClientMock.on(AttachPolicyCommand).resolves({});
-
-    const response = await handler(
-      {
-        RequestType: 'Create',
-        ResourceProperties: {
-          includeSecHub: 'No',
-          includeBackup: 'No',
-          partition: 'eu-central-1',
-          scpName: 'superwerker-root',
-        },
-      } as unknown as CloudFormationCustomResourceCreateEvent,
-      {} as Context,
-    );
-
-    expect(response).toMatchObject({ SUCCESS: 'SCPs have been successfully created for Root account' });
+    const content = JSON.parse(organizationClientMock.commandCalls(CreatePolicyCommand)[0].args[0].input.Content as string);
+    expect(content.Statement).toHaveLength(1);
+    expect(content.Statement[0]).toMatchObject({ Sid: 'PreventLeavingOrganization', Effect: 'Deny' });
   });
 
   it('update service control policy', async () => {
@@ -154,9 +108,6 @@ describe('service control policies', () => {
       {
         RequestType: 'Update',
         ResourceProperties: {
-          includeSecHub: 'Yes',
-          includeBackup: 'Yes',
-          partition: 'eu-central-1',
           scpName: 'superwerker-root',
         },
       } as unknown as CloudFormationCustomResourceCreateEvent,
