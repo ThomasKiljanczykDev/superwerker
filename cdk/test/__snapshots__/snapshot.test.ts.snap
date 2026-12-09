@@ -1401,7 +1401,7 @@ Resources:
     "EnableCloudFormationStacksetsOrgAccessC4B0B266": {
       "DeletionPolicy": "Delete",
       "Properties": {
-        "Create": "{"service":"cloudformation","action":"ActivateOrganizationsAccess","physicalResourceId":{"id":"SYNTH_TIMESTAMP"}}",
+        "Create": "{"service":"cloudformation","action":"ActivateOrganizationsAccess","physicalResourceId":{"id":"EnableCloudFormationStacksetsOrgAccess"}}",
         "InstallLatestAwsSdk": false,
         "ServiceToken": {
           "Fn::GetAtt": [

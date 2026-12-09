@@ -269,7 +269,7 @@ export class BackupStack extends NestedStack {
       onCreate: {
         service: 'cloudformation',
         action: 'ActivateOrganizationsAccess',
-        physicalResourceId: PhysicalResourceId.of(Date.now().toString()),
+        physicalResourceId: PhysicalResourceId.of('EnableCloudFormationStacksetsOrgAccess'),
       },
       onUpdate: {
         service: 'cloudformation',
