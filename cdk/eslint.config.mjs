@@ -23,7 +23,7 @@ export default tseslint.config(
   {
     files: ['**/*.ts', '**/*.tsx'],
     languageOptions: {
-      globals: { ...globals.node, ...globals.jest },
+      globals: { ...globals.node, ...globals.vitest },
       parserOptions: {
         projectService: true,
         tsconfigRootDir: import.meta.dirname,

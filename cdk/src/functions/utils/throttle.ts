@@ -26,10 +26,7 @@ export function throttlingBackOff<T>(request: () => Promise<T>, options?: Partia
   });
 }
 
-export const isThrottlingError = (
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any,@typescript-eslint/explicit-module-boundary-types
-  e: any,
-): boolean =>
+export const isThrottlingError = (e: any): boolean =>
   e.retryable === true ||
   // SDKv2 Error Structure
   e.code === 'ConcurrentModificationException' || // Retry for AWS Organizations
@@ -66,7 +63,6 @@ export const isThrottlingError = (
   e.name === 'ENOTFOUND' ||
   e.name === 'ETIMEDOUT';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function delay(ms: number): Promise<any> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
