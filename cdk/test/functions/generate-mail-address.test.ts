@@ -17,6 +17,14 @@ describe('generate-mail-address', () => {
     expect(result).toMatchObject({ Data: { Email: expect.stringMatching(/root\+[0-9a-f\-]*@aws.superluminar.io/) } });
   });
 
+  it('does not log the generated email', async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const result = await handler(createEvent({ Domain: 'aws.superluminar.io', Name: 'sbstjn-example' }), context);
+
+    expect(JSON.stringify(log.mock.calls)).not.toContain(result.Data?.Email);
+    log.mockRestore();
+  });
+
   it('cannot generate email address for long domain names', async () => {
     expect(() => generateEmail('aws.this-company-name-is-way-too-long-for-aws-control-tower.io')).toThrow(
       new Error('Unable to generate email address with more than 64 characters (Control Tower requirement)'),
