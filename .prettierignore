@@ -1,0 +1,6 @@
+**/cdk.out/
+**/coverage/
+**/test-reports/
+pnpm-lock.yaml
+# Embedded verbatim in the synthesized template.
+cdk/src/stacks/rootmail-ses-receive-stackset.yaml

@@ -1,0 +1,28 @@
+packages:
+  - cdk
+  - cleanup/close-org-accounts-cdk
+
+catalog:
+  '@tsconfig/node26': ^26.0.2
+  '@types/node': ^26.6.11
+  aws-cdk: ^2.1149.0
+  aws-cdk-lib: ^2.278.0
+  constructs: ^10.8.1
+  tsx: ^4.23.15
+  typescript: ~6.0.3
+  vitest: ^5.1.2
+
+allowBuilds:
+  esbuild: true
+  unrs-resolver: true
+
+# aws-sdk-client-mock-jest/vitest imports `{ Chalk }` (chalk 5) without declaring it.
+packageExtensions:
+  aws-sdk-client-mock-jest:
+    dependencies:
+      chalk: ^5.6.2
+
+# esbuild writes each bundled dependency's path, relative to cdk/, into the Lambda bundles, and the
+# asset hashes are taken from the bundles. Keeping the virtual store at cdk/node_modules/.pnpm, where
+# it was before the workspace, keeps those paths and hashes unchanged. See cdk/src/constructs/bundling-root.ts.
+virtualStoreDir: cdk/node_modules/.pnpm

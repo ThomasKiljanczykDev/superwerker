@@ -7,6 +7,7 @@ import * as lambda from 'aws-cdk-lib/aws-lambda-nodejs';
 import * as cr from 'aws-cdk-lib/custom-resources';
 import { Construct } from 'constructs';
 
+import { bundlingRoot } from './bundling-root';
 import { functionLogGroup } from './function-log-group';
 
 interface PrepareAccountProps {
@@ -63,6 +64,7 @@ class PrepareAccountProvider extends Construct {
     this.provider = new cr.Provider(this, 'prepare-account-provider', {
       logGroup: functionLogGroup(this, 'prepare-account-provider-logs'),
       onEventHandler: new lambda.NodejsFunction(this, 'prepare-account-on-event', {
+        ...bundlingRoot,
         entry: path.join(import.meta.dirname, '..', 'functions', 'prepare-account.ts'),
         runtime: Runtime.NODEJS_26_X,
         logGroup: functionLogGroup(this, 'prepare-account-on-event-logs'),

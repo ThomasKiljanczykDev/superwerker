@@ -7,6 +7,7 @@ import * as cr from 'aws-cdk-lib/custom-resources';
 import { Construct, Node } from 'constructs';
 
 import { PROP_DOMAIN, PROP_PARAM_NAME } from '../functions/hosted-zone-dkim-propagation.on-event-handler';
+import { bundlingRoot } from './bundling-root';
 
 export interface HostedZoneDKIMPropagationProps {
   readonly domain: string;
@@ -52,6 +53,7 @@ class HostedZoneDKIMPropagationProvider extends Construct {
     super(scope, id);
 
     const isCompleteHandlerFunc = new NodejsFunction(this, 'is-complete-handler', {
+      ...bundlingRoot,
       entry: path.join(import.meta.dirname, '..', 'functions', 'hosted-zone-dkim-propagation.is-complete-handler.ts'),
       runtime: lambda.Runtime.NODEJS_26_X,
       logGroup: new LogGroup(this, 'is-complete-handler-logs', {
@@ -83,6 +85,7 @@ class HostedZoneDKIMPropagationProvider extends Construct {
     );
 
     const onEventHandlerFunc = new NodejsFunction(this, 'on-event-handler', {
+      ...bundlingRoot,
       entry: path.join(import.meta.dirname, '..', 'functions', 'hosted-zone-dkim-propagation.on-event-handler.ts'),
       runtime: lambda.Runtime.NODEJS_26_X,
       logGroup: new LogGroup(this, 'on-event-handler-logs', {
