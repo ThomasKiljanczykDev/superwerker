@@ -74,9 +74,13 @@ def handler(event, context):
             print('Deleting Policy: {}'.format(LogicalResourceId))
             # Same as above
             if re.match('p-[0-9a-z]+', policy_id):
-                if policy_attached(policy_id):
-                    with_retry(o.detach_policy, PolicyId=policy_id, TargetId=root_id())
-                with_retry(o.delete_policy, PolicyId=policy_id)
+                try:
+                    if policy_attached(policy_id):
+                        with_retry(o.detach_policy, PolicyId=policy_id, TargetId=root_id())
+                    with_retry(o.delete_policy, PolicyId=policy_id)
+                except o.exceptions.PolicyNotFoundException:
+                    # already gone, deleting it again must not fail the stack delete
+                    print('{} does not exist, nothing to delete'.format(policy_id))
             else:
                 print('{} is no valid PolicyId'.format(policy_id))
         else:
