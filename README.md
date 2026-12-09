@@ -10,7 +10,7 @@ What is trimmed or changed compared to upstream:
 - GuardDuty, Security Hub and Backup are removed, including the `IncludeGuardDuty`, `IncludeSecurityHub` and `IncludeBackup` parameters. A stack update from an older template must not pass these parameters.
 - The service control policy only contains `PreventLeavingOrganization`. The Security Hub and Backup protection statements are gone.
 - The Prepare stack no longer creates a KMS key for Control Tower. A fresh install creates one on demand when `/superwerker/controltower/kms_key` is not set yet.
-- Toolchain: pnpm instead of yarn, Node.js 24 and Python 3.14 Lambda runtimes, vitest.
+- Toolchain: pnpm instead of yarn, Node.js 26 and Python 3.14 Lambda runtimes (CDK provider framework functions keep aws-cdk-lib's default Node.js runtime), vitest.
 - The S3 bucket for Lambda code and nested templates is configurable at synth time (`SUPERWERKER_ASSET_BUCKET` or `-c assetBucketName=...`, default is upstream's `superwerker-resources-${AWS::Region}`, which this fork does not publish to).
 - Releases are made by the fork's own workflow, not upstream's.
 

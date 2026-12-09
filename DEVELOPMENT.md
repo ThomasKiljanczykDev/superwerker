@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- Node 24 and pnpm (`corepack enable`)
+- Node 26 (`.nvmrc`) and pnpm. Node 25+ no longer ships corepack: `npm install -g corepack && corepack enable`, or install pnpm globally at the `packageManager` version in `cdk/package.json`.
 - [uv](https://docs.astral.sh/uv/) for cfn-lint
 - `python3` on `PATH` (`test/functions/rootmail-ops-santa.test.ts` runs the RootMail stackset's inline Python Lambda)
 

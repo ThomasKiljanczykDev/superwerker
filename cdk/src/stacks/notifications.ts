@@ -38,7 +38,7 @@ export class NotificationsStack extends NestedStack {
     const notificationOpsItemCreatedFn = new NodejsFunction(this, 'NotificationOpsItemCreated', {
       entry: path.join(import.meta.dirname, '..', 'functions', 'notification-opsitem-created.ts'),
       handler: 'handler',
-      runtime: lambda.Runtime.NODEJS_24_X,
+      runtime: lambda.Runtime.NODEJS_26_X,
       logGroup: functionLogGroup(this, 'NotificationOpsItemCreatedLogs'),
       timeout: Duration.seconds(30),
       environment: {

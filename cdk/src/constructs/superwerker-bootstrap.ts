@@ -44,7 +44,7 @@ class SuperwerkerBootstrapProvider extends Construct {
       logGroup: functionLogGroup(this, 'superwerker-bootstrap-provider-logs'),
       onEventHandler: new lambda.NodejsFunction(this, 'superwerker-bootstrap-provider-on-event', {
         entry: path.join(import.meta.dirname, '..', 'functions', 'superwerker-bootstrap-function.ts'),
-        runtime: Runtime.NODEJS_24_X,
+        runtime: Runtime.NODEJS_26_X,
         logGroup: functionLogGroup(this, 'superwerker-bootstrap-provider-on-event-logs'),
         initialPolicy: [
           new iam.PolicyStatement({

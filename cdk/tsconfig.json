@@ -1,5 +1,5 @@
 {
-  "extends": "@tsconfig/node24/tsconfig.json",
+  "extends": "@tsconfig/node26/tsconfig.json",
   "compilerOptions": {
     // The cdk app is run by tsx and the handlers are bundled by esbuild; nothing runs the emitted
     // javascript through node, so relative imports do not need the ".js" extension node16 wants.
@@ -11,6 +11,8 @@
     "experimentalDecorators": true,
     "sourceMap": true,
     "noEmit": true,
+    // Defaulted by TypeScript 6, but esbuild only emits "use strict" in the CJS Lambda bundles when it is set here.
+    "strict": true,
     "noFallthroughCasesInSwitch": true,
     "noImplicitReturns": true,
     "noUnusedLocals": true,
