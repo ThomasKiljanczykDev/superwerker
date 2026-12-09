@@ -11,7 +11,7 @@ import {
   ATTR_VERIFICATION_TOKEN,
   PROP_DOMAIN,
 } from '../functions/hosted-zone-dkim-verification-records.on-event-handler';
-import { bundlingRoot } from './bundling-root';
+import { nodejsBundling } from './bundling';
 import { defaultCfnResource } from './cfn';
 
 export interface HostedZoneDKIMAndVerificationRecordsProps {
@@ -60,7 +60,7 @@ class HostedZoneDKIMAndVerificationRecordsProvider extends Construct {
     super(scope, id);
 
     const onEventHandlerFunc = new NodejsFunction(this, 'on-event-handler', {
-      ...bundlingRoot,
+      ...nodejsBundling,
       entry: path.join(import.meta.dirname, '..', 'functions', 'hosted-zone-dkim-verification-records.on-event-handler.ts'),
       runtime: lambda.Runtime.NODEJS_26_X,
       logGroup: new LogGroup(this, 'on-event-handler-logs', {
