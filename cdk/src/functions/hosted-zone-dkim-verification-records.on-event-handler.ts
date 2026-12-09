@@ -1,5 +1,7 @@
 import { SESClient, VerifyDomainDkimCommand, VerifyDomainIdentityCommand } from '@aws-sdk/client-ses';
-import type { CdkCustomResourceEvent, CdkCustomResourceResponse, CloudFormationCustomResourceUpdateEvent, Context } from 'aws-lambda';
+import type { CdkCustomResourceEvent, CdkCustomResourceResponse, Context } from 'aws-lambda';
+
+import { requiredStringProperty } from './utils/required-string-property';
 
 export const PROP_DOMAIN = 'Domain';
 export const ATTR_VERIFICATION_TOKEN = 'VerificationToken';
@@ -8,14 +10,11 @@ export const ATTR_DKIM_TOKENS = 'DkimTokens';
 const SES = new SESClient({ region: 'eu-west-1' });
 
 export async function handler(event: CdkCustomResourceEvent, _context: Context): Promise<CdkCustomResourceResponse> {
-  const domain = event.ResourceProperties[PROP_DOMAIN];
   switch (event.RequestType) {
     case 'Create':
     case 'Update':
-      let physicalResourceId = (event as CloudFormationCustomResourceUpdateEvent).PhysicalResourceId;
-      if (event.RequestType === 'Create') {
-        physicalResourceId = event.RequestId;
-      }
+      const domain = requiredStringProperty(event, PROP_DOMAIN);
+      const physicalResourceId = event.RequestType === 'Create' ? event.RequestId : event.PhysicalResourceId;
 
       console.log(
         `${event.RequestType}: Do Domain verification and DKIM records for ${event.LogicalResourceId} and domain '${domain}' with PhysicalResourceId '${physicalResourceId}'`,

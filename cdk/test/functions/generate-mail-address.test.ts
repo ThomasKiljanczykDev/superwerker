@@ -1,19 +1,18 @@
-import type { CloudFormationCustomResourceCreateEvent, CloudFormationCustomResourceDeleteEvent, Context } from 'aws-lambda';
-
 import { generateEmail, handler } from '../../src/functions/generate-mail-address';
+import { context, createEvent, deleteEvent, updateEvent } from './fixtures';
 
 describe('generate-mail-address', () => {
   it('generates new email', async () => {
-    const result = await handler(
-      {
-        RequestType: 'Create',
-        ResourceProperties: {
-          Domain: 'aws.superluminar.io',
-          Name: 'sbstjn-example',
-        },
-      } as unknown as CloudFormationCustomResourceCreateEvent,
-      {} as Context,
-    );
+    const result = await handler(createEvent({ Domain: 'aws.superluminar.io', Name: 'sbstjn-example' }), context);
+
+    expect(result).toMatchObject({
+      PhysicalResourceId: 'sbstjn-example@aws.superluminar.io',
+      Data: { Email: expect.stringMatching(/root\+[0-9a-f\-]*@aws.superluminar.io/) },
+    });
+  });
+
+  it('generates a new email on Update', async () => {
+    const result = await handler(updateEvent({ Domain: 'aws.superluminar.io', Name: 'sbstjn-example' }), context);
 
     expect(result).toMatchObject({ Data: { Email: expect.stringMatching(/root\+[0-9a-f\-]*@aws.superluminar.io/) } });
   });
@@ -24,47 +23,20 @@ describe('generate-mail-address', () => {
     );
   });
 
-  it('cannot generate email address if no domain is provided', async () => {
-    const result = handler(
-      {
-        RequestType: 'Create',
-        ResourceProperties: {
-          Domain: '',
-          Name: 'sbstjn-example',
-        },
-      } as unknown as CloudFormationCustomResourceCreateEvent,
-      {} as Context,
-    );
+  it.each([
+    ['an empty domain', { Domain: '', Name: 'sbstjn-example' }, 'Domain'],
+    ['no domain', { Name: 'sbstjn-example' }, 'Domain'],
+    ['an empty name', { Domain: 'aws.superluminar.io', Name: '' }, 'Name'],
+    ['a non-string name', { Domain: 'aws.superluminar.io', Name: 42 }, 'Name'],
+  ])('cannot generate email address with %s', async (_case, properties, invalidProperty) => {
+    const result = handler(createEvent(properties, { logicalResourceId: 'GeneratedEmail' }), context);
 
-    await expect(result).rejects.toStrictEqual(new Error('Missing domain'));
-  });
-
-  it('cannot generate email address if no name is provided', async () => {
-    const result = handler(
-      {
-        RequestType: 'Create',
-        ResourceProperties: {
-          Domain: 'aws.superluminar.io',
-          Name: '',
-        },
-      } as unknown as CloudFormationCustomResourceCreateEvent,
-      {} as Context,
-    );
-
-    await expect(result).rejects.toStrictEqual(new Error('Missing name'));
+    await expect(result).rejects.toThrow('Invalid ResourceProperties for GeneratedEmail');
+    await expect(result).rejects.toThrow(`at ${invalidProperty}`);
   });
 
   it('Custom Resource Delete', async () => {
-    const result = await handler(
-      {
-        RequestType: 'Delete',
-        ResourceProperties: {
-          Domain: 'aws.superluminar.io',
-          Name: '',
-        },
-      } as unknown as CloudFormationCustomResourceDeleteEvent,
-      {} as Context,
-    );
+    const result = await handler(deleteEvent({ Domain: 'aws.superluminar.io', Name: '' }), context);
 
     expect(result).toMatchObject({});
   });

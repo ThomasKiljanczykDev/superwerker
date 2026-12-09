@@ -6,33 +6,19 @@ import {
   SESClient,
 } from '@aws-sdk/client-ses';
 import { PutParameterCommand, SSMClient } from '@aws-sdk/client-ssm';
-import type {
-  CloudFormationCustomResourceCreateEvent,
-  CloudFormationCustomResourceDeleteEvent,
-  CloudFormationCustomResourceUpdateEvent,
-  Context,
-} from 'aws-lambda';
 import { mockClient } from 'aws-sdk-client-mock';
 
 import { handler } from '../../src/functions/hosted-zone-dkim-propagation.is-complete-handler';
+import { context, createEvent, deleteEvent, updateEvent } from './fixtures';
 
 const sesClientMock = mockClient(SESClient);
 const ssmClientMock = mockClient(SSMClient);
 
-const event = {
-  RequestType: 'Create',
-  ServiceToken: 'arn:aws:lambda:eu-central-1:123123:function:xxx',
-  ResponseURL: '...',
-  StackId: 'arn:aws:cloudformation:eu-central-1:123123:stack/xxx',
-  RequestId: 'myRequestId123123',
-  LogicalResourceId: 'HostedZoneDkimHostedZoneDKIMAndVerificationRecords123',
-  ResourceType: 'Custom::HostedZoneDKIMAndVerificationRecords',
-  ResourceProperties: {
-    ServiceToken: 'arn:aws:lambda:eu-central-1:123123:function:xxx',
-    Domain: 'aws.testdomain.com',
-    PropagationParamName: '/superwerker/propagation_status',
-  },
-} as unknown as CloudFormationCustomResourceCreateEvent;
+const properties = {
+  Domain: 'aws.testdomain.com',
+  PropagationParamName: '/superwerker/propagation_status',
+};
+const event = createEvent(properties, { logicalResourceId: 'HostedZoneDKIMPropagation' });
 
 describe('hosted-zone-dkim-propagation.is-complete-handler', () => {
   beforeEach(() => {
@@ -71,7 +57,7 @@ describe('hosted-zone-dkim-propagation.is-complete-handler', () => {
   it('puts SSM parameter on "create" event when propagation is verified', async () => {
     ssmClientMock.on(PutParameterCommand).resolves({});
 
-    await handler(event, {} as Context);
+    await handler(event, context);
 
     expect(ssmClientMock).toReceiveCommandWith(PutParameterCommand, {
       Name: '/superwerker/propagation_status',
@@ -83,7 +69,7 @@ describe('hosted-zone-dkim-propagation.is-complete-handler', () => {
   it('returns true on "create" event when propagation is verified', async () => {
     ssmClientMock.on(PutParameterCommand).resolves({});
 
-    const res = await handler(event, {} as Context);
+    const res = await handler(event, context);
 
     expect(res).toMatchObject({ IsComplete: true });
   });
@@ -92,7 +78,7 @@ describe('hosted-zone-dkim-propagation.is-complete-handler', () => {
     sesClientMock.on(GetAccountSendingEnabledCommand).resolves({ Enabled: false });
     ssmClientMock.on(PutParameterCommand).resolves({});
 
-    await handler(event, {} as Context);
+    await handler(event, context);
 
     expect(ssmClientMock).not.toHaveReceivedCommand(PutParameterCommand);
   });
@@ -101,48 +87,34 @@ describe('hosted-zone-dkim-propagation.is-complete-handler', () => {
     sesClientMock.on(GetAccountSendingEnabledCommand).resolves({ Enabled: false });
     ssmClientMock.on(PutParameterCommand).resolves({});
 
-    const res = await handler(event, {} as Context);
+    const res = await handler(event, context);
 
     expect(res).toMatchObject({ IsComplete: false });
   });
 
   it('returns true on "delete" event', async () => {
-    const deleteEvent = {
-      RequestType: 'Delete',
-      ServiceToken: 'arn:aws:lambda:eu-central-1:123123:function:xxx',
-      ResponseURL: '...',
-      StackId: 'arn:aws:cloudformation:eu-central-1:123123:stack/xxx',
-      RequestId: 'myRequestId123123',
-      LogicalResourceId: 'HostedZoneDkimHostedZoneDKIMAndVerificationRecords123',
-      ResourceType: 'Custom::HostedZoneDKIMAndVerificationRecords',
-      ResourceProperties: {
-        ServiceToken: 'arn:aws:lambda:eu-central-1:123123:function:xxx',
-        Domain: 'aws.testdomain.com',
-        PropagationParamName: '/superwerker/propagation_status',
-      },
-    } as unknown as CloudFormationCustomResourceDeleteEvent;
-
-    const res = await handler(deleteEvent, {} as Context);
+    const res = await handler(deleteEvent(properties), context);
     expect(res).toMatchObject({ IsComplete: true });
   });
 
   it('returns true on "update" event', async () => {
-    const updateEvent = {
-      RequestType: 'Update',
-      ServiceToken: 'arn:aws:lambda:eu-central-1:123123:function:xxx',
-      ResponseURL: '...',
-      StackId: 'arn:aws:cloudformation:eu-central-1:123123:stack/xxx',
-      RequestId: 'myRequestId123123',
-      LogicalResourceId: 'HostedZoneDkimHostedZoneDKIMAndVerificationRecords123',
-      ResourceType: 'Custom::HostedZoneDKIMAndVerificationRecords',
-      ResourceProperties: {
-        ServiceToken: 'arn:aws:lambda:eu-central-1:123123:function:xxx',
-        Domain: 'aws.testdomain.com',
-        PropagationParamName: '/superwerker/propagation_status',
-      },
-    } as unknown as CloudFormationCustomResourceUpdateEvent;
+    const res = await handler(updateEvent(properties), context);
+    expect(res).toMatchObject({ IsComplete: true });
+  });
 
-    const res = await handler(updateEvent, {} as Context);
+  it.each([
+    ['no domain', { PropagationParamName: '/superwerker/propagation_status' }, 'Domain'],
+    ['an empty parameter name', { Domain: 'aws.testdomain.com', PropagationParamName: '' }, 'PropagationParamName'],
+  ])('rejects a "create" event with %s before calling SES', async (_case, invalidProperties, invalidProperty) => {
+    const result = handler(createEvent(invalidProperties, { logicalResourceId: 'HostedZoneDKIMPropagation' }), context);
+
+    await expect(result).rejects.toThrow('Invalid ResourceProperties for HostedZoneDKIMPropagation');
+    await expect(result).rejects.toThrow(`at ${invalidProperty}`);
+    expect(sesClientMock).not.toHaveReceivedCommand(GetAccountSendingEnabledCommand);
+  });
+
+  it('completes a "delete" event without resource properties', async () => {
+    const res = await handler(deleteEvent(), context);
     expect(res).toMatchObject({ IsComplete: true });
   });
 
@@ -154,7 +126,7 @@ describe('hosted-zone-dkim-propagation.is-complete-handler', () => {
         },
       },
     });
-    const res = await handler(event, {} as Context);
+    const res = await handler(event, context);
     expect(res).toMatchObject({ IsComplete: false });
   });
 
@@ -167,7 +139,7 @@ describe('hosted-zone-dkim-propagation.is-complete-handler', () => {
         },
       },
     });
-    const res = await handler(event, {} as Context);
+    const res = await handler(event, context);
     expect(res).toMatchObject({ IsComplete: false });
   });
 
@@ -182,7 +154,7 @@ describe('hosted-zone-dkim-propagation.is-complete-handler', () => {
         },
       },
     });
-    const res = await handler(event, {} as Context);
+    const res = await handler(event, context);
     expect(res).toMatchObject({ IsComplete: false });
   });
 });
