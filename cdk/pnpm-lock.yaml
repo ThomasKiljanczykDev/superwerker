@@ -237,8 +237,8 @@ importers:
         specifier: ^1.13.2
         version: 1.13.2(debug@4.4.3(supports-color@7.2.0))
       cdk-assets:
-        specifier: ^4.2.2
-        version: 4.2.2
+        specifier: ^4.8.1
+        version: 4.8.1
       cdk-nag:
         specifier: ^2.37.55
         version: 2.37.55(aws-cdk-lib@2.261.0(constructs@10.6.0))(constructs@10.6.0)
@@ -1822,8 +1822,8 @@ packages:
     resolution: {integrity: sha512-P8BjAsXvZS+VIDUI11hHCQEv74YT67YUi5JJFNWIqL235sBmjX4+qx9Muvls5ivyNENctx46xQLQ3aTuE7ssaQ==}
     engines: {node: '>=6'}
 
-  cdk-assets@4.2.2:
-    resolution: {integrity: sha512-Sepxp2u3Ow9PRkyRXiaBEfpTZJH5CY/FyI/JmPBay9lV4zvg9ZMmp9tEKdABMk19b4N4lW9eX/U7+Yg3t6Jcvg==}
+  cdk-assets@4.8.1:
+    resolution: {integrity: sha512-r9mbA+yNl+xdWCwg9xIayW+Kk0r+xuN2KP3cF4YLMfN2MJxifrzT36wO9Q5WZE3i0i2MbIZ9pmdtQj3hKPhlSg==}
     engines: {node: '>= 18.0.0'}
     hasBin: true
 
@@ -5455,7 +5455,7 @@ snapshots:
 
   callsites@3.1.0: {}
 
-  cdk-assets@4.2.2: {}
+  cdk-assets@4.8.1: {}
 
   cdk-nag@2.37.55(aws-cdk-lib@2.261.0(constructs@10.6.0))(constructs@10.6.0):
     dependencies:
