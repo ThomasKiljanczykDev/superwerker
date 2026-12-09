@@ -5,12 +5,15 @@ import * as ssm from 'aws-cdk-lib/aws-ssm';
 import { Construct } from 'constructs';
 
 import { defaultCfnResource } from '../constructs/cfn';
+import { SecurityOuPlacement } from '../constructs/security-ou-placement';
 import { SuperwerkerBootstrap } from '../constructs/superwerker-bootstrap';
 import { PrepareStack } from './prepare';
 
 export class ControlTowerStack extends NestedStack {
   public static accountIdLogArchiveParameter = '/superwerker/account_id_logarchive';
   public static accountIdAuditParameter = '/superwerker/account_id_audit';
+  // Upgrades are irreversible and need runbook steps: docs/control-tower-4-0-upgrade.md
+  public static landingZoneVersion = '4.0';
 
   constructor(scope: Construct, id: string, props: NestedStackProps) {
     super(scope, id, props);
@@ -77,17 +80,8 @@ export class ControlTowerStack extends NestedStack {
       roleName: 'AWSControlTowerCloudTrailRole',
       assumedBy: new iam.ServicePrincipal('cloudtrail.amazonaws.com'),
       path: '/service-role/',
-      inlinePolicies: {
-        AWSControlTowerCloudTrailRolePolicy: new iam.PolicyDocument({
-          statements: [
-            new iam.PolicyStatement({
-              effect: iam.Effect.ALLOW,
-              actions: ['logs:CreateLogStream', 'logs:PutLogEvents'],
-              resources: ['arn:aws:logs:*:*:log-group:aws-controltower/CloudTrailLogs:*'],
-            }),
-          ],
-        }),
-      },
+      // Landing zone 4.0 rejects the update while this role still carries the former inline policy.
+      managedPolicies: [iam.ManagedPolicy.fromAwsManagedPolicyName('service-role/AWSControlTowerCloudTrailRolePolicy')],
     });
     defaultCfnResource(controlTowerCloudTrailRole).overrideLogicalId('AWSControlTowerCloudTrailRole');
     controlTowerCloudTrailRole.applyRemovalPolicy(RemovalPolicy.DESTROY);
@@ -120,11 +114,6 @@ export class ControlTowerStack extends NestedStack {
     defaultCfnResource(controlTowerStackSetRole).overrideLogicalId('AWSControlTowerStackSetRole');
     controlTowerStackSetRole.applyRemovalPolicy(RemovalPolicy.DESTROY);
 
-    const ctVersion = ssm.StringParameter.fromStringParameterAttributes(this, 'ControlTowerVersionParameterLookup', {
-      parameterName: PrepareStack.controlTowerVersionParameter,
-      forceDynamicReference: true,
-    }).stringValue;
-
     const ctGovernedRegions = ssm.StringListParameter.fromListParameterAttributes(this, 'GovernedRegionsParameterLookup', {
       parameterName: PrepareStack.controlTowerRegionsParameter,
     }).stringListValue;
@@ -153,24 +142,17 @@ export class ControlTowerStack extends NestedStack {
       forceDynamicReference: true,
     }).stringValue;
 
-    const SANDBOX_OU_NAME = ssm.StringParameter.fromStringParameterAttributes(this, 'SandboxOuParameterLookup', {
-      parameterName: PrepareStack.controlTowerSandboxOuSsmParameter,
-      forceDynamicReference: true,
-    }).stringValue;
+    const securityOuPlacement = new SecurityOuPlacement(this, 'SecurityOuPlacement', {
+      securityOuName: SECURITY_OU_NAME,
+      accountIds: [logArchiveAccount.attrAccountId, auditAccount.attrAccountId],
+    });
 
     const landingZone = new CfnLandingZone(this, 'LandingZone', {
       manifest: {
         governedRegions: ctGovernedRegions,
-        organizationStructure: {
-          security: {
-            name: SECURITY_OU_NAME,
-          },
-          sandbox: {
-            name: SANDBOX_OU_NAME,
-          },
-        },
         securityRoles: {
           accountId: auditAccount.attrAccountId,
+          enabled: true,
         },
         accessManagement: {
           enabled: true,
@@ -188,8 +170,25 @@ export class ControlTowerStack extends NestedStack {
           },
           enabled: true,
         },
+        // Landing zones up to 3.3 delivered Config data to the centralized logging bucket with its retention and key.
+        config: {
+          accountId: auditAccount.attrAccountId,
+          configurations: {
+            loggingBucket: {
+              retentionDays: ctBucketRetetionLogging,
+            },
+            accessLoggingBucket: {
+              retentionDays: ctBucketRetetionAccessLogging,
+            },
+            kmsKeyArn: ctKmsKeyArn,
+          },
+          enabled: true,
+        },
+        backup: {
+          enabled: false,
+        },
       },
-      version: ctVersion,
+      version: ControlTowerStack.landingZoneVersion,
       tags: [
         {
           key: 'Name',
@@ -205,6 +204,7 @@ export class ControlTowerStack extends NestedStack {
       controlTowerConfigAggregatorRole,
       logArchiveAccount,
       auditAccount,
+      securityOuPlacement,
     );
 
     //create function to trigger enabling of features after landing zone has been installed

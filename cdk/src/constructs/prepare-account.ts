@@ -32,6 +32,7 @@ export class PrepareAccount extends Construct {
       // Modify properies in case you want to enforce that the prepare stack is updated on every deployment & before the control tower stack
       properties: {
         SIGNAL_URL: props.orgCreatedSignal,
+        // No longer read by the handler (the version lives in ControlTowerStack). Removing it would send an Update to this resource.
         CONTROL_TOWER_VERSION_PARAMETER: props.controlTowerVersionParameter,
         CONTROL_TOWER_REGIONS_PARAMETER: props.controlTowerRegionsParameter,
         CONTROL_TOWER_KMS_KEY_PARAMETER: props.controlTowerKmsKeyParameter,

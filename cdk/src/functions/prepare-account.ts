@@ -19,7 +19,6 @@ import * as z from 'zod/mini';
 
 import { nonEmptyString, parseResourceProperties } from './utils/resource-properties';
 
-const CT_VERSION = '3.3';
 const CT_SECURITY_OU_NAME = 'Security';
 const CT_SANDBOX_OU_NAME = 'Sandbox';
 const CT_BUCKET_RETENTION_LOGGING = '90';
@@ -28,7 +27,6 @@ const CT_BUCKET_RETENTION_ACCESS_LOGGING = '365';
 const Properties = z.object({
   ServiceToken: nonEmptyString(),
   SIGNAL_URL: nonEmptyString(),
-  CONTROL_TOWER_VERSION_PARAMETER: nonEmptyString(),
   CONTROL_TOWER_REGIONS_PARAMETER: nonEmptyString(),
   CONTROL_TOWER_KMS_KEY_PARAMETER: nonEmptyString(),
   CONTROL_TOWER_SECURITY_OU_PARAMETER: nonEmptyString(),
@@ -46,7 +44,6 @@ export async function handler(event: CdkCustomResourceEvent, _context: Context):
       const {
         ServiceToken: serviceToken,
         SIGNAL_URL: cfnSignal,
-        CONTROL_TOWER_VERSION_PARAMETER: controlTowerVersionParameterName,
         CONTROL_TOWER_REGIONS_PARAMETER: controlTowerRegionsParameterName,
         CONTROL_TOWER_KMS_KEY_PARAMETER: controlTowerKmsKeyParameterName,
         CONTROL_TOWER_SECURITY_OU_PARAMETER: securityOuSsmParameterName,
@@ -93,8 +90,6 @@ export async function handler(event: CdkCustomResourceEvent, _context: Context):
         CT_SANDBOX_OU_NAME,
         `(superwerker) Control Tower name of ${CT_SANDBOX_OU_NAME} OU (cannot be changed after first install)`,
       );
-
-      await createSsmParameter(ssmClient, controlTowerVersionParameterName, CT_VERSION, '(superwerker) Control Tower version');
 
       await createSsmParameter(
         ssmClient,
