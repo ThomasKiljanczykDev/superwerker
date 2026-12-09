@@ -68,7 +68,7 @@ exports[`templates > SuperwerkerStack matches snapshot 1`] = `
       "Type": "AWS::SSM::Parameter::Value<String>",
     },
     "Domain": {
-      "Description": "Domain used for root mail feature. Please see https://github.com/superwerker/superwerker/blob/main/README.md#technical-faq for more information",
+      "Description": "Domain used for root mail feature. Please see https://github.com/ThomasKiljanczykDev/superwerker/blob/main/README.md#technical-faq for more information",
       "Type": "String",
     },
     "IncludeBudget": {
@@ -92,12 +92,12 @@ exports[`templates > SuperwerkerStack matches snapshot 1`] = `
     "NotificationsMail": {
       "AllowedPattern": "(^$|^.*@.*\\..*$)",
       "Default": "",
-      "Description": "Mail address used for notifications. Please see https://github.com/superwerker/superwerker/blob/main/README.md#technical-faq for more information",
+      "Description": "Mail address used for notifications. Please see https://github.com/ThomasKiljanczykDev/superwerker/blob/main/README.md#technical-faq for more information",
       "Type": "String",
     },
     "Subdomain": {
       "Default": "aws",
-      "Description": "Subdomain used for root mail feature. Please see https://github.com/superwerker/superwerker/blob/main/README.md#technical-faq for more information",
+      "Description": "Subdomain used for root mail feature. Please see https://github.com/ThomasKiljanczykDev/superwerker/blob/main/README.md#technical-faq for more information",
       "Type": "String",
     },
   },
