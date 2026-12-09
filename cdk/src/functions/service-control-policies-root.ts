@@ -3,7 +3,7 @@ import {
   CreatePolicyCommand,
   DeletePolicyCommand,
   DetachPolicyCommand,
-  ListPoliciesCommand,
+  paginateListPolicies,
   ListRootsCommand,
   OrganizationsClient,
   PolicyType,
@@ -67,8 +67,8 @@ export async function handler(event: CdkCustomResourceEvent, _context: Context):
           Content: JSON.stringify(scpPolicyDocumentRoot),
         });
 
-        const responseUpdatePolicy = await throttlingBackOff(() => client.send(commandUpdatePolicy));
-        return responseUpdatePolicy;
+        await throttlingBackOff(() => client.send(commandUpdatePolicy));
+        return {};
       } catch (e) {
         console.log('Error during Updating Policy: ', e);
         throw e;
@@ -93,8 +93,8 @@ export async function handler(event: CdkCustomResourceEvent, _context: Context):
           PolicyId: await getPolicyId(client, event.ResourceProperties.scpName),
         });
 
-        const responseDeletePolicy = await throttlingBackOff(() => client.send(commandDeletePolicy));
-        return responseDeletePolicy;
+        await throttlingBackOff(() => client.send(commandDeletePolicy));
+        return {};
       } catch (e) {
         console.log('Error during Deleting Policy: ', e);
         throw e;
@@ -115,19 +115,12 @@ async function getRootId(organizationClient: OrganizationsClient): Promise<strin
 }
 
 async function getPolicyId(organizationClient: OrganizationsClient, policyName: string): Promise<string | undefined> {
-  const commandListPolicies = new ListPoliciesCommand({
-    Filter: PolicyType.SERVICE_CONTROL_POLICY,
-  });
+  const pages = paginateListPolicies({ client: organizationClient }, { Filter: PolicyType.SERVICE_CONTROL_POLICY });
 
-  const response = await throttlingBackOff(() => organizationClient.send(commandListPolicies));
-
-  // Check if there are any policies
-  if (response.Policies?.length) {
-    // Iterate through each policy object
-    for (const policy of response.Policies) {
-      if (policy.Name === policyName) {
-        return policy.Id;
-      }
+  for await (const page of pages) {
+    const policy = page.Policies?.find((p) => p.Name === policyName);
+    if (policy) {
+      return policy.Id;
     }
   }
 

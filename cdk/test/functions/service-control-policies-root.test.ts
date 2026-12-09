@@ -21,7 +21,6 @@ const rootAccountId = 'test-root-id';
 const logicalResourceId = 'superwerker - SCPRoot';
 const scpName = 'superwerker-root';
 const policyId = 'test-policy-id';
-const updatedSCPPolicy = '{"Version": "2012-10-17", "Statement": [/* UPDATED policy document */]}';
 const description = 'superwerker - SCPRoot';
 
 describe('service control policies', () => {
@@ -114,16 +113,32 @@ describe('service control policies', () => {
       {} as Context,
     );
 
-    expect(response.Policy.Content).toEqual(updatedSCPPolicy);
-    expect(response).toMatchObject({
-      Policy: {
-        Content: updatedSCPPolicy,
-        PolicySummary: {
-          Id: policyId,
-          Name: scpName,
+    expect(response).toEqual({});
+    expect(organizationClientMock).toHaveReceivedCommandWith(UpdatePolicyCommand, { PolicyId: logicalResourceId, Name: scpName });
+    const content = JSON.parse(organizationClientMock.commandCalls(UpdatePolicyCommand)[0].args[0].input.Content as string);
+    expect(content.Statement).toHaveLength(1);
+    expect(content.Statement[0]).toMatchObject({ Sid: 'PreventLeavingOrganization', Effect: 'Deny' });
+  });
+
+  it('finds the policy on a later ListPolicies page', async () => {
+    organizationClientMock
+      .on(ListPoliciesCommand)
+      .resolvesOnce({ Policies: [{ Name: 'other-policy', Id: 'other-id' }], NextToken: 'page-2' })
+      .resolvesOnce({ Policies: [{ Name: scpName, Id: policyId }] });
+    organizationClientMock.on(UpdatePolicyCommand).resolves({});
+
+    await handler(
+      {
+        RequestType: 'Update',
+        ResourceProperties: {
+          scpName: scpName,
         },
-      },
-    });
+      } as unknown as CloudFormationCustomResourceCreateEvent,
+      {} as Context,
+    );
+
+    expect(organizationClientMock).toHaveReceivedCommandTimes(ListPoliciesCommand, 2);
+    expect(organizationClientMock).toHaveReceivedCommandWith(UpdatePolicyCommand, { PolicyId: policyId });
   });
 
   it('delete service control policy', async () => {
