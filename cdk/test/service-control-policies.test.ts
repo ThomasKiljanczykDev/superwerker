@@ -3,10 +3,11 @@ import { Template } from 'aws-cdk-lib/assertions';
 import { BUNDLING_STACKS } from 'aws-cdk-lib/cx-api';
 
 import { ServiceControlPoliciesStack } from '../src/stacks/service-control-policies';
+import { templateResources } from './template-resources';
 
 const app = new App({ context: { [BUNDLING_STACKS]: [] } });
 const stack = new ServiceControlPoliciesStack(new Stack(app, 'parent'), 'stack', {});
-const resources = Template.fromStack(stack).toJSON().Resources as { [key: string]: { Type: string; Properties: Record<string, unknown> } };
+const resources = templateResources(Template.fromStack(stack));
 
 describe('SCPRoot', () => {
   // Byte-identical to the content already deployed to Organizations, so the Update it triggers is a no-op.
