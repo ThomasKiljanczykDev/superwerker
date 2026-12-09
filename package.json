@@ -13,7 +13,8 @@
     "format": "prettier --write \"**/*.{ts,mjs,js,cjs,json,yml,yaml}\"",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
-    "synth": "pnpm -r synth"
+    "synth": "pnpm -r synth",
+    "compare": "pnpm --filter superwerker-cdk run compare"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",

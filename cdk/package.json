@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "verify-assets": "cdk-assets ls -p cdk.out/SuperwerkerStack.assets.json > /dev/null",
     "publish-assets": "tsx src/scripts/publish-assets.ts",
+    "compare": "tsx src/scripts/compare-cdk-out.ts",
     "lint:cfn": "uvx cfn-lint@1.62.0"
   },
   "devDependencies": {
