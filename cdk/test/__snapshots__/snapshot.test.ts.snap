@@ -4404,12 +4404,6 @@ exports[`templates > SuperwerkerStack/RootMail matches snapshot 1`] = `
       "Default": "aws",
       "Type": "String",
     },
-    "TotalTimeToWireDNS": {
-      "Default": 480,
-      "MaxValue": 480,
-      "MinValue": 5,
-      "Type": "Number",
-    },
   },
   "Resources": {
     "EmailBucket": {

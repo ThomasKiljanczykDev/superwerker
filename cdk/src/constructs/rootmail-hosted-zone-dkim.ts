@@ -31,11 +31,6 @@ export interface HostedZoneDkimProps {
    * The SSM Parameter for DNS propagation status.
    */
   readonly propagationParameter: ssm.StringParameter;
-
-  /**
-   * The total time to wait for the DNS records to be available/wired.
-   */
-  readonly totalTimeToWireDNS: Duration;
 }
 
 export class HostedZoneDkim extends Construct {

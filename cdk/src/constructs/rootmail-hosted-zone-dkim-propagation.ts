@@ -10,7 +10,6 @@ import { PROP_DOMAIN, PROP_PARAM_NAME } from '../functions/hosted-zone-dkim-prop
 
 export interface HostedZoneDKIMPropagationProps {
   readonly domain: string;
-  readonly totalTimeToWireDNS?: Duration;
   readonly propagationParameter: ssm.StringParameter;
 }
 
@@ -20,7 +19,6 @@ export class HostedZoneDKIMPropagation extends Construct {
 
     new CustomResource(this, 'Resource', {
       serviceToken: HostedZoneDKIMPropagationProvider.getOrCreate(this, {
-        totalTimeToWireDNS: props.totalTimeToWireDNS,
         propagationParam: props.propagationParameter,
       }),
       resourceType: 'Custom::HostedZoneDKIMPropagation',
@@ -34,7 +32,6 @@ export class HostedZoneDKIMPropagation extends Construct {
 
 interface HostedZoneDKIMPropagationProviderProps {
   readonly propagationParam: ssm.StringParameter;
-  readonly totalTimeToWireDNS?: Duration;
 }
 
 class HostedZoneDKIMPropagationProvider extends Construct {
@@ -98,7 +95,6 @@ class HostedZoneDKIMPropagationProvider extends Construct {
     this.provider = new cr.Provider(this, 'hosted-zone-dkim-propagation-provider', {
       isCompleteHandler: isCompleteHandlerFunc,
       queryInterval: Duration.seconds(10),
-      totalTimeout: props.totalTimeToWireDNS,
       onEventHandler: onEventHandlerFunc,
     });
   }
