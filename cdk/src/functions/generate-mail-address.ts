@@ -26,17 +26,17 @@ export function generateEmail(domain: string): string {
     throw new Error('Unable to generate email address with more than 64 characters (Control Tower requirement)');
   }
 
-  console.log('Created new email for account', email);
   return email;
 }
 
 export async function handler(event: CdkCustomResourceEvent, _context: Context): Promise<CdkCustomResourceResponse> {
+  console.log({ RequestType: event.RequestType, LogicalResourceId: event.LogicalResourceId, RequestId: event.RequestId });
+
   switch (event.RequestType) {
     case 'Create':
     case 'Update':
       const { [PROP_DOMAIN]: domain, [PROP_NAME]: accountName } = parseResourceProperties(Properties, event);
-      console.log('Creating/updating email address for account');
-      const email = await generateEmail(domain);
+      const email = generateEmail(domain);
       return {
         PhysicalResourceId: `${accountName}@${domain}`,
         Data: {
@@ -44,7 +44,6 @@ export async function handler(event: CdkCustomResourceEvent, _context: Context):
         },
       };
     case 'Delete':
-      console.log('Deleting email address, doing nothing');
       return {};
   }
 }
