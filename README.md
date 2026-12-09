@@ -1,5 +1,40 @@
 # superwerker - automated best practices for AWS
 
+## About this fork
+
+This is a personal fork of [superwerker/superwerker](https://github.com/superwerker/superwerker). It is provided as-is, without warranty and without any responsibility for what it does to your AWS accounts. It changes a Control Tower landing zone and an AWS Organization, so review the changes before you deploy. Issues are welcome, support is best-effort.
+
+What is trimmed or changed compared to upstream:
+
+- The LivingDocumentation dashboard is removed.
+- The service control policy only contains `PreventLeavingOrganization`. The Security Hub and Backup protection statements are gone.
+- `IncludeGuardDuty`, `IncludeSecurityHub` and `IncludeBackup` default to `No`. `IncludeBudget` and `IncludeServiceControlPolicies` stay `Yes`. The component code still exists.
+- The Prepare stack no longer creates a KMS key for Control Tower. A fresh install creates one on demand when `/superwerker/controltower/kms_key` is not set yet.
+- Toolchain: pnpm instead of yarn, Node.js 24 and Python 3.14 Lambda runtimes, vitest.
+- The S3 bucket for Lambda code and nested templates is configurable at synth time (`SUPERWERKER_ASSET_BUCKET` or `-c assetBucketName=...`, default is upstream's `superwerker-resources-${AWS::Region}`).
+- Releases are made by the fork's own workflow, not upstream's.
+
+Versions follow `v1.3.0-tk.N`: upstream version 1.3.0 plus the fork's counter.
+
+### Deploy from a GitHub Release into your own bucket
+
+Details and the required AWS setup are in [docs/fork-release.md](docs/fork-release.md).
+
+1. Create a private S3 bucket in the region you will deploy superwerker into, readable by the account that runs CloudFormation.
+2. Download the release assets, extract them and upload them with the helper script. It replaces the placeholder bucket name in the templates and uploads the assets, then prints the template URL:
+
+   ```sh
+   gh release download v1.3.0-tk.1 -R ThomasKiljanczykDev/superwerker -D release
+   tar -xzf release/superwerker-assets.tar.gz -C release
+   scripts/upload-release-assets.sh release <your-bucket>
+   ```
+
+3. Create or update the CloudFormation stack from that template URL as described in the installation guide below. When updating an existing stack, review the change set first and pass all parameters explicitly.
+
+### How upstream is merged
+
+`upstream-main` is a pure mirror of `superwerker/superwerker` `main` (fast-forward only). It is merged into the fork's `main` with a merge commit. The fork never rebases `main`, because releases are pinned to tags.
+
 [![AWS Quick Start](https://badgen.net/badge/AWS/Quick%20Start/FF9900?1)](https://aws.amazon.com/quickstart/architecture/superwerker)
 [![kreuzwerker.de](https://badgen.net/badge/by/kreuzwerker/C62B3F?1)](https://kreuzwerker.de/post/introducing-superwerker)
 [![superluminar.io](https://badgen.net/badge/by/superluminar/ff3b61?1)](https://superluminar.io/2021/02/15/superwerker-kostenloser-schnellstart-in-die-aws-cloud/)
