@@ -45,7 +45,7 @@ export class CloseOrgAccountsCdkStack extends Stack {
 
     const lambdaTarget = new target.LambdaFunction(handler);
 
-    const closeOrgAccountsRule = new events.Rule(this, 'CloseOrgAccountsRule', {
+    new events.Rule(this, 'CloseOrgAccountsRule', {
       schedule: events.Schedule.rate(Duration.days(1)),
       targets: [lambdaTarget],
     });
