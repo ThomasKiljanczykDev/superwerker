@@ -181,6 +181,8 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+packageExtensionsChecksum: sha256-0K+qM6hbz9iCNy+BmNViRufqZ7FAtXniUsVHwQ9iBS0=
+
 importers:
 
   .:
@@ -255,9 +257,6 @@ importers:
       aws-sdk-client-mock-jest:
         specifier: ^4.1.0
         version: 4.1.0(aws-sdk-client-mock@4.1.0)(vitest@5.1.2)
-      chalk:
-        specifier: ^5.6.2
-        version: 5.6.2
       esbuild:
         specifier: ^0.27.7
         version: 0.27.7
@@ -3466,6 +3465,7 @@ snapshots:
     dependencies:
       '@vitest/expect': 5.1.2
       aws-sdk-client-mock: 4.1.0
+      chalk: 5.6.2
       expect: 30.5.2
       tslib: 2.9.1
     optionalDependencies:
