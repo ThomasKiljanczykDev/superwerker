@@ -107,10 +107,6 @@ export class SuperwerkerStack extends Stack {
     (controlTowerStack.node.defaultChild as CfnStack).overrideLogicalId('ControlTower');
     controlTowerStack.addDependency(prepareStack);
 
-    /**
-     * optional components
-     */
-
     // Budgets
     const budgetCondition = new CfnCondition(this, 'IncludeBudgetCondition', {
       expression: Fn.conditionEquals(includeBudget, 'Yes'),
