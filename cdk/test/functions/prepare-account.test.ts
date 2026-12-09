@@ -20,8 +20,6 @@ import type {
   Context,
 } from 'aws-lambda';
 import { mockClient } from 'aws-sdk-client-mock';
-import axios from 'axios';
-import type { Mocked } from 'vitest';
 
 import { handler } from '../../src/functions/./prepare-account';
 
@@ -30,15 +28,23 @@ const ssmClientMock = mockClient(SSMClient);
 const kmsClientMock = mockClient(KMSClient);
 const existingKeyArn = 'arn:aws:kms:us-east-1:123456789012:key/existing';
 
-vi.mock('axios');
-const mockedAxios = axios as Mocked<typeof axios>;
+const fetchMock = vi.fn<typeof fetch>();
+
+beforeEach(() => {
+  fetchMock.mockReset();
+  fetchMock.mockResolvedValue(new Response(null, { status: 200 }));
+  vi.stubGlobal('fetch', fetchMock);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe('create organizations function', () => {
   beforeEach(() => {
     organizationsClientMock.reset();
     kmsClientMock.reset();
     ssmClientMock.on(GetParameterCommand).resolves({ Parameter: { Value: existingKeyArn } });
-    mockedAxios.put.mockImplementation(() => Promise.resolve({ data: {} }));
   });
 
   it('create organization', async () => {
@@ -63,6 +69,17 @@ describe('create organizations function', () => {
     expect(response).toMatchObject({ PhysicalResourceId: 'org-id' });
 
     expect(organizationsClientMock).toHaveReceivedCommandWith(CreateOrganizationCommand, { FeatureSet: 'ALL' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith('https://example.com', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        Status: 'SUCCESS',
+        Reason: 'Organization creation completed',
+        UniqueId: 'doesthisreallyhavetobeunique',
+        Data: 'Organization creation completed',
+      }),
+    });
   });
 
   it('skip create organization ', async () => {
@@ -156,8 +173,11 @@ describe('create organizations function', () => {
     ).rejects.toThrow('Unexpected error while creating SSM Parameter: ParameterLimitExceeded: dummy message');
   });
 
-  it('Return response when cloudformation wait condition signal request fails', async () => {
-    mockedAxios.put.mockImplementation(() => Promise.reject(403));
+  it.each([
+    ['responds with a non-2xx status', () => fetchMock.mockResolvedValue(new Response(null, { status: 403 }))],
+    ['rejects', () => fetchMock.mockRejectedValue(new TypeError('fetch failed'))],
+  ])('Return response when cloudformation wait condition signal request %s', async (_case, failSignal) => {
+    failSignal();
 
     organizationsClientMock.on(CreateOrganizationCommand).resolves({
       Organization: {
@@ -181,6 +201,7 @@ describe('create organizations function', () => {
     );
 
     expect(response).toMatchObject({ PhysicalResourceId: 'org-id' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('Custom Resource Update', async () => {
@@ -244,7 +265,6 @@ describe('control tower kms key', () => {
     ssmClientMock.reset();
     organizationsClientMock.on(CreateOrganizationCommand).resolves({ Organization: { Id: 'org-id' } });
     ssmClientMock.on(PutParameterCommand).resolves({});
-    mockedAxios.put.mockImplementation(() => Promise.resolve({ data: {} }));
   });
 
   it('keeps the key from the existing parameter', async () => {

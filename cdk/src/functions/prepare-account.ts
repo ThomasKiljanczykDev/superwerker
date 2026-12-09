@@ -15,7 +15,6 @@ import {
   SSMClient,
 } from '@aws-sdk/client-ssm';
 import type { CdkCustomResourceEvent, CdkCustomResourceResponse, Context } from 'aws-lambda';
-import axios from 'axios';
 
 const CT_VERSION = '3.3';
 const CT_SECURITY_OU_NAME = 'Security';
@@ -113,21 +112,33 @@ export async function handler(event: CdkCustomResourceEvent, _context: Context):
 
       // signal cloudformation stack that control tower setup is complete
       console.log('Signaling cloudformation stack', cfnSignal);
-      await axios
-        .put(cfnSignal, {
-          Status: 'SUCCESS',
-          Reason: 'Organization creation completed',
-          UniqueId: 'doesthisreallyhavetobeunique',
-          Data: 'Organization creation completed',
-        })
-        .catch(function (error) {
-          console.log('Error when sending cloudformation signal', error);
-        });
+      await signalWaitCondition(cfnSignal);
 
       return { PhysicalResourceId: physicalResourceId };
 
     case 'Delete':
       return {};
+  }
+}
+
+// A failed signal is logged, not thrown: the WaitCondition times out instead of failing this resource.
+export async function signalWaitCondition(signalUrl: string): Promise<void> {
+  try {
+    const response = await fetch(signalUrl, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        Status: 'SUCCESS',
+        Reason: 'Organization creation completed',
+        UniqueId: 'doesthisreallyhavetobeunique',
+        Data: 'Organization creation completed',
+      }),
+    });
+    if (!response.ok) {
+      throw new Error(`Request failed with status code ${response.status}`);
+    }
+  } catch (error) {
+    console.log('Error when sending cloudformation signal', error);
   }
 }
 
