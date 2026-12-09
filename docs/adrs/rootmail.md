@@ -32,6 +32,7 @@ The superwerker secure setup includes the following considerations:
 - Email address are generated using random aliases (e.g. `root+22c29f9d33ad@aws.mycompany.test`)
 - Emails sent to such aliases automatically create AWS SSM OpsCenter Ops Items
 - Emails are partially classified as e.g. "Password Reset Requested" etc.
+- Member accounts have no root user credentials (see [root-access.md](root-access.md)), so a root password reset is not the normal way to access a member account. Recovery: the management account runs the "allow password recovery" privileged task for the account, then the password is reset through the RootMail address. A password reset mail without that task is a signal to investigate.
 - KMS encryption is deferred to a later release of superwerker
 
 ### Mail Receiving

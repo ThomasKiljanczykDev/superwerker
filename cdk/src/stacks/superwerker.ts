@@ -5,8 +5,10 @@ import { defaultCfnResource } from '../constructs/cfn';
 import { GenerateEmailAddress } from '../constructs/generate-email-address';
 import { BudgetStack } from './budget';
 import { ControlTowerStack } from './control-tower';
+import { MemberRootCredentialsRemovalStack } from './member-root-credentials-removal';
 import { NotificationsStack } from './notifications';
 import { PrepareStack } from './prepare';
+import { RootAccessManagementStack } from './root-access-management';
 import { RootmailStack } from './rootmail';
 import { ServiceControlPoliciesStack } from './service-control-policies';
 import { SsmDocumentPublicSharingStack } from './ssm-document-public-sharing';
@@ -64,6 +66,14 @@ export class SuperwerkerStack extends Stack {
     const includeServiceControlPolicies = new CfnParameter(this, 'IncludeServiceControlPolicies', {
       type: 'String',
       description: 'Enable service control policies in AWS organizations',
+      allowedValues: ['Yes', 'No'],
+      default: 'Yes',
+    });
+
+    const removeMemberRootCredentials = new CfnParameter(this, 'RemoveMemberRootCredentials', {
+      type: 'String',
+      description:
+        'Delete root user credentials of all member accounts: password, access keys and signing certificates, MFA devices are deactivated. No keeps them. See https://github.com/ThomasKiljanczykDev/superwerker/blob/main/docs/adrs/root-access.md',
       allowedValues: ['Yes', 'No'],
       default: 'Yes',
     });
@@ -148,5 +158,24 @@ export class SuperwerkerStack extends Stack {
     });
     ssmDocumentPublicSharingStack.addDependency(controlTowerStack);
     defaultCfnResource(ssmDocumentPublicSharingStack).overrideLogicalId('SsmDocumentPublicSharing');
+
+    // RootAccessManagement
+    const rootAccessManagementStack = new RootAccessManagementStack(this, 'RootAccessManagement', {
+      description: 'Enables centralized root access management for member accounts.',
+    });
+    rootAccessManagementStack.addDependency(controlTowerStack);
+    defaultCfnResource(rootAccessManagementStack).overrideLogicalId('RootAccessManagement');
+
+    // MemberRootCredentialsRemoval
+    const memberRootCredentialsRemovalCondition = new CfnCondition(this, 'RemoveMemberRootCredentialsCondition', {
+      expression: Fn.conditionEquals(removeMemberRootCredentials, 'Yes'),
+    });
+    memberRootCredentialsRemovalCondition.overrideLogicalId('RemoveMemberRootCredentials');
+    const memberRootCredentialsRemovalStack = new MemberRootCredentialsRemovalStack(this, 'MemberRootCredentialsRemoval', {
+      description: 'Deletes root user credentials of all member accounts.',
+    });
+    memberRootCredentialsRemovalStack.addDependency(rootAccessManagementStack);
+    defaultCfnResource(memberRootCredentialsRemovalStack).overrideLogicalId('MemberRootCredentialsRemoval');
+    defaultCfnResource(memberRootCredentialsRemovalStack).cfnOptions.condition = memberRootCredentialsRemovalCondition;
   }
 }

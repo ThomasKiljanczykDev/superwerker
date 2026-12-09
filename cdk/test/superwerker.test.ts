@@ -19,7 +19,14 @@ const resources = templateResources(template);
 describe('parameters', () => {
   test('only the supported parameters are exposed', () => {
     const parameters = Object.keys(template.toJSON().Parameters).filter((key) => key !== 'BootstrapVersion');
-    expect(parameters.sort()).toEqual(['Domain', 'IncludeBudget', 'IncludeServiceControlPolicies', 'NotificationsMail', 'Subdomain']);
+    expect(parameters.sort()).toEqual([
+      'Domain',
+      'IncludeBudget',
+      'IncludeServiceControlPolicies',
+      'NotificationsMail',
+      'RemoveMemberRootCredentials',
+      'Subdomain',
+    ]);
   });
 
   test.each([
@@ -28,6 +35,7 @@ describe('parameters', () => {
     ['NotificationsMail', { Type: 'String', Default: '', AllowedPattern: '(^$|^.*@.*\\..*$)' }],
     ['IncludeBudget', { Type: 'String', AllowedValues: ['Yes', 'No'], Default: 'Yes' }],
     ['IncludeServiceControlPolicies', { Type: 'String', AllowedValues: ['Yes', 'No'], Default: 'Yes' }],
+    ['RemoveMemberRootCredentials', { Type: 'String', AllowedValues: ['Yes', 'No'], Default: 'Yes' }],
   ])('parameter: %p', (param, value) => {
     template.hasParameter(param, value);
   });
@@ -43,6 +51,8 @@ describe('nested stacks', () => {
     ['Notifications', { Condition: 'IncludeNotifications', DependsOn: ['RootMail'], Parameters: ['NotificationsMail'] }],
     ['ServiceControlPolicies', { Condition: 'IncludeServiceControlPolicies', DependsOn: ['ControlTower'] }],
     ['SsmDocumentPublicSharing', { DependsOn: ['ControlTower'] }],
+    ['RootAccessManagement', { DependsOn: ['ControlTower'] }],
+    ['MemberRootCredentialsRemoval', { Condition: 'RemoveMemberRootCredentials', DependsOn: ['RootAccessManagement'] }],
   ])('%s', (logicalId, expected: { Condition?: string; DependsOn?: string[]; Parameters?: string[] }) => {
     const resource = resources[logicalId];
     expect(resource?.Type).toBe('AWS::CloudFormation::Stack');
@@ -53,7 +63,17 @@ describe('nested stacks', () => {
 
   test('no other nested stacks', () => {
     expect(Object.keys(template.findResources('AWS::CloudFormation::Stack')).sort()).toEqual(
-      ['Budget', 'ControlTower', 'Notifications', 'Prepare', 'RootMail', 'ServiceControlPolicies', 'SsmDocumentPublicSharing'].sort(),
+      [
+        'Budget',
+        'ControlTower',
+        'MemberRootCredentialsRemoval',
+        'Notifications',
+        'Prepare',
+        'RootAccessManagement',
+        'RootMail',
+        'ServiceControlPolicies',
+        'SsmDocumentPublicSharing',
+      ].sort(),
     );
   });
 });
