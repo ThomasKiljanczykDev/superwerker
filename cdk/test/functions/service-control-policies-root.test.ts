@@ -230,7 +230,7 @@ describe('service control policies', () => {
           RequestType: 'Update',
           ResourceProperties: {
             Description: logicalResourceId,
-            scpName: 'mock-scp-name', //should throw an error since there will be no matching policy for this name
+            scpName: 'mock-scp-name',
           },
         } as unknown as CloudFormationCustomResourceCreateEvent,
         {} as Context,

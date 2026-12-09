@@ -204,7 +204,7 @@ describe('create organizations function', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it('Custom Resource Update', async () => {
+  it('throws on unexpected ssm error during Update', async () => {
     organizationsClientMock.on(CreateOrganizationCommand).resolves({
       Organization: {
         Id: 'org-id',
