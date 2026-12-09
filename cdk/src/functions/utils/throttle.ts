@@ -26,43 +26,26 @@ export function throttlingBackOff<T>(request: () => Promise<T>, options?: Partia
   });
 }
 
-export const isThrottlingError = (e: any): boolean =>
-  e.retryable === true ||
-  // SDKv2 Error Structure
-  e.code === 'ConcurrentModificationException' || // Retry for AWS Organizations
-  e.code === 'InsufficientDeliveryPolicyException' || // Retry for ConfigService
-  e.code === 'NoAvailableDeliveryChannelException' || // Retry for ConfigService
-  e.code === 'ConcurrentModifications' || // Retry for AssociateHostedZone
-  e.code === 'LimitExceededException' || // Retry for SecurityHub
-  e.code === 'OperationNotPermittedException' || // Retry for RAM
-  e.code === 'InvalidStateException' || //retry for ServiceCatalog
-  e.code === 'TooManyRequestsException' ||
-  e.code === 'Throttling' ||
-  e.code === 'ThrottlingException' ||
-  e.code === 'InternalErrorException' ||
-  e.code === 'InternalException' ||
-  e.code === 'ECONNRESET' ||
-  e.code === 'ENOTFOUND' ||
-  e.code === 'EPIPE' ||
-  e.code === 'ETIMEDOUT' ||
-  // SDKv3 Error Structure
-  e.name === 'ConcurrentModificationException' || // Retry for AWS Organizations
-  e.name === 'InsufficientDeliveryPolicyException' || // Retry for ConfigService
-  e.name === 'NoAvailableDeliveryChannelException' || // Retry for ConfigService
-  e.name === 'ConcurrentModifications' || // Retry for AssociateHostedZone
-  e.name === 'LimitExceededException' || // Retry for SecurityHub
-  e.name === 'OperationNotPermittedException' || // Retry for RAM
-  e.name === 'CredentialsProviderError' || // Retry for STS
-  e.name === 'TooManyRequestsException' ||
-  e.name === 'Throttling' ||
-  e.name === 'ThrottlingException' ||
-  e.name === 'InternalErrorException' ||
-  e.name === 'InternalException' ||
-  e.name === 'ECONNRESET' ||
-  e.name === 'EPIPE' ||
-  e.name === 'ENOTFOUND' ||
-  e.name === 'ETIMEDOUT';
+const THROTTLING_ERROR_NAMES = new Set([
+  'ConcurrentModificationException', // Organizations
+  'TooManyRequestsException',
+  'Throttling',
+  'ThrottlingException',
+  'InternalErrorException',
+  'InternalException',
+]);
 
-export async function delay(ms: number): Promise<any> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+// Node socket errors reach the caller with these on `code` once the SDK's own retries run out.
+const NETWORK_ERROR_CODES = new Set(['ECONNRESET', 'ENOTFOUND', 'EPIPE', 'ETIMEDOUT']);
+
+export function isThrottlingError(e: unknown): boolean {
+  if (typeof e !== 'object' || e === null) {
+    return false;
+  }
+  const name = 'name' in e ? e.name : undefined;
+  const code = 'code' in e ? e.code : undefined;
+  return (
+    (typeof name === 'string' && (THROTTLING_ERROR_NAMES.has(name) || NETWORK_ERROR_CODES.has(name))) ||
+    (typeof code === 'string' && NETWORK_ERROR_CODES.has(code))
+  );
 }
