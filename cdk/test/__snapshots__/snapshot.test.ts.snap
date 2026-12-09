@@ -4330,167 +4330,11 @@ exports[`templates > SuperwerkerStack/Prepare matches snapshot 1`] = `
 {
   "Description": "Prepares the AWS account for Superwerker.",
   "Resources": {
-    "AWSControlTowerKMSKeyC9BA4F77": {
-      "DeletionPolicy": "Retain",
-      "Properties": {
-        "Description": "KMS key used by AWS Control Tower",
-        "EnableKeyRotation": true,
-        "KeyPolicy": {
-          "Statement": [
-            {
-              "Action": "kms:*",
-              "Effect": "Allow",
-              "Principal": {
-                "AWS": {
-                  "Fn::Join": [
-                    "",
-                    [
-                      "arn:",
-                      {
-                        "Ref": "AWS::Partition",
-                      },
-                      ":iam::",
-                      {
-                        "Ref": "AWS::AccountId",
-                      },
-                      ":root",
-                    ],
-                  ],
-                },
-              },
-              "Resource": "*",
-            },
-            {
-              "Action": [
-                "kms:Decrypt",
-                "kms:GenerateDataKey",
-              ],
-              "Effect": "Allow",
-              "Principal": {
-                "Service": "config.amazonaws.com",
-              },
-              "Resource": {
-                "Fn::Join": [
-                  "",
-                  [
-                    "arn:",
-                    {
-                      "Ref": "AWS::Partition",
-                    },
-                    ":kms:",
-                    {
-                      "Ref": "AWS::Region",
-                    },
-                    ":",
-                    {
-                      "Ref": "AWS::AccountId",
-                    },
-                    ":key/*",
-                  ],
-                ],
-              },
-              "Sid": "Allow Config to use KMS for encryption",
-            },
-            {
-              "Action": [
-                "kms:GenerateDataKey*",
-                "kms:Decrypt",
-              ],
-              "Condition": {
-                "StringEquals": {
-                  "aws:SourceArn": {
-                    "Fn::Join": [
-                      "",
-                      [
-                        "arn:",
-                        {
-                          "Ref": "AWS::Partition",
-                        },
-                        ":cloudtrail:",
-                        {
-                          "Ref": "AWS::Region",
-                        },
-                        ":",
-                        {
-                          "Ref": "AWS::AccountId",
-                        },
-                        ":trail/aws-controltower-BaselineCloudTrail",
-                      ],
-                    ],
-                  },
-                },
-                "StringLike": {
-                  "kms:EncryptionContext:aws:cloudtrail:arn": {
-                    "Fn::Join": [
-                      "",
-                      [
-                        "arn:",
-                        {
-                          "Ref": "AWS::Partition",
-                        },
-                        ":cloudtrail:*:",
-                        {
-                          "Ref": "AWS::AccountId",
-                        },
-                        ":trail/*",
-                      ],
-                    ],
-                  },
-                },
-              },
-              "Effect": "Allow",
-              "Principal": {
-                "Service": "cloudtrail.amazonaws.com",
-              },
-              "Resource": {
-                "Fn::Join": [
-                  "",
-                  [
-                    "arn:",
-                    {
-                      "Ref": "AWS::Partition",
-                    },
-                    ":kms:",
-                    {
-                      "Ref": "AWS::Region",
-                    },
-                    ":",
-                    {
-                      "Ref": "AWS::AccountId",
-                    },
-                    ":key/*",
-                  ],
-                ],
-              },
-              "Sid": "Allow CloudTrail to use KMS for encryption",
-            },
-          ],
-          "Version": "2012-10-17",
-        },
-        "Tags": [
-          {
-            "Key": "Name",
-            "Value": "superwerker-control-tower",
-          },
-        ],
-      },
-      "Type": "AWS::KMS::Key",
-      "UpdateReplacePolicy": "Retain",
-    },
     "PrepareAccount7E14C293": {
       "DeletionPolicy": "Delete",
-      "DependsOn": [
-        "AWSControlTowerKMSKeyC9BA4F77",
-      ],
       "Properties": {
         "CONTROL_TOWER_BUCKET_RETENTION_ACCESS_LOGGING_PARAMETER": "/superwerker/controltower/bucket_retention_access_logging",
         "CONTROL_TOWER_BUCKET_RETENTION_LOGGING_PARAMETER": "/superwerker/controltower/bucket_retention_logging",
-        "CONTROL_TOWER_KMS_KEY_ARN": {
-          "Fn::GetAtt": [
-            "AWSControlTowerKMSKeyC9BA4F77",
-            "Arn",
-          ],
-        },
         "CONTROL_TOWER_KMS_KEY_PARAMETER": "/superwerker/controltower/kms_key",
         "CONTROL_TOWER_REGIONS_PARAMETER": "/superwerker/controltower/regions",
         "CONTROL_TOWER_SANDBOX_OU_PARAMETER": "/superwerker/controltower/sandbox_ou_name",
@@ -4703,9 +4547,21 @@ exports[`templates > SuperwerkerStack/Prepare matches snapshot 1`] = `
         "PolicyDocument": {
           "Statement": [
             {
-              "Action": "ssm:PutParameter",
+              "Action": [
+                "ssm:PutParameter",
+                "ssm:GetParameter",
+              ],
               "Effect": "Allow",
               "Resource": "arn:aws:ssm:*:*:parameter/superwerker/*",
+            },
+            {
+              "Action": [
+                "kms:CreateKey",
+                "kms:EnableKeyRotation",
+                "kms:TagResource",
+              ],
+              "Effect": "Allow",
+              "Resource": "*",
             },
             {
               "Action": "organizations:CreateOrganization",

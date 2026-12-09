@@ -12,7 +12,6 @@ interface PrepareAccountProps {
   readonly controlTowerVersionParameter: string;
   readonly controlTowerRegionsParameter: string;
   readonly controlTowerKmsKeyParameter: string;
-  readonly controlTowerKmsKeyArn: string;
   readonly controlTowerSecurityOuSsmParameter: string;
   readonly controlTowerSandboxOuSsmParameter: string;
   readonly controlTowerBucketRetetionLoggingParameter: string;
@@ -33,7 +32,6 @@ export class PrepareAccount extends Construct {
         CONTROL_TOWER_VERSION_PARAMETER: props.controlTowerVersionParameter,
         CONTROL_TOWER_REGIONS_PARAMETER: props.controlTowerRegionsParameter,
         CONTROL_TOWER_KMS_KEY_PARAMETER: props.controlTowerKmsKeyParameter,
-        CONTROL_TOWER_KMS_KEY_ARN: props.controlTowerKmsKeyArn,
         CONTROL_TOWER_SECURITY_OU_PARAMETER: props.controlTowerSecurityOuSsmParameter,
         CONTROL_TOWER_SANDBOX_OU_PARAMETER: props.controlTowerSandboxOuSsmParameter,
         CONTROL_TOWER_BUCKET_RETENTION_LOGGING_PARAMETER: props.controlTowerBucketRetetionLoggingParameter,
@@ -66,8 +64,12 @@ class PrepareAccountProvider extends Construct {
         timeout: Duration.seconds(60),
         initialPolicy: [
           new iam.PolicyStatement({
-            actions: ['ssm:PutParameter'],
+            actions: ['ssm:PutParameter', 'ssm:GetParameter'],
             resources: ['arn:aws:ssm:*:*:parameter/superwerker/*'],
+          }),
+          new iam.PolicyStatement({
+            actions: ['kms:CreateKey', 'kms:EnableKeyRotation', 'kms:TagResource'],
+            resources: ['*'],
           }),
           new iam.PolicyStatement({
             actions: ['organizations:CreateOrganization'],

@@ -51,6 +51,7 @@
     "@aws-cdk/aws-lambda-python-alpha": "^2.261.0-alpha.0",
     "@aws-sdk/client-controltower": "^3.940.0",
     "@aws-sdk/client-eventbridge": "^3.940.0",
+    "@aws-sdk/client-kms": "^3.940.0",
     "@aws-sdk/client-organizations": "^3.940.0",
     "@aws-sdk/client-securityhub": "^3.940.0",
     "@aws-sdk/client-ses": "^3.940.0",
