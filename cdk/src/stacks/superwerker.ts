@@ -7,7 +7,7 @@ import { ControlTowerStack } from './control-tower';
 import { NotificationsStack } from './notifications';
 import { PrepareStack } from './prepare';
 import { RootmailStack } from './rootmail';
-import { ServiceControlPoliciesStack } from './sevice-control-policies';
+import { ServiceControlPoliciesStack } from './service-control-policies';
 
 export interface SuperwerkerStackProps extends StackProps {
   readonly version?: string;
@@ -34,20 +34,20 @@ export class SuperwerkerStack extends Stack {
     const domain = new CfnParameter(this, 'Domain', {
       type: 'String',
       description:
-        'Domain used for root mail feature. Please see https://github.com/superwerker/superwerker/blob/main/README.md#technical-faq for more information',
+        'Domain used for root mail feature. Please see https://github.com/ThomasKiljanczykDev/superwerker/blob/main/README.md#technical-faq for more information',
     });
 
     const subdomain = new CfnParameter(this, 'Subdomain', {
       type: 'String',
       description:
-        'Subdomain used for root mail feature. Please see https://github.com/superwerker/superwerker/blob/main/README.md#technical-faq for more information',
+        'Subdomain used for root mail feature. Please see https://github.com/ThomasKiljanczykDev/superwerker/blob/main/README.md#technical-faq for more information',
       default: 'aws',
     });
 
     const notificationsMail = new CfnParameter(this, 'NotificationsMail', {
       type: 'String',
       description:
-        'Mail address used for notifications. Please see https://github.com/superwerker/superwerker/blob/main/README.md#technical-faq for more information',
+        'Mail address used for notifications. Please see https://github.com/ThomasKiljanczykDev/superwerker/blob/main/README.md#technical-faq for more information',
       default: '',
       allowedPattern: '(^$|^.*@.*\\..*$)',
     });
@@ -106,10 +106,6 @@ export class SuperwerkerStack extends Stack {
     });
     (controlTowerStack.node.defaultChild as CfnStack).overrideLogicalId('ControlTower');
     controlTowerStack.addDependency(prepareStack);
-
-    /**
-     * optional components
-     */
 
     // Budgets
     const budgetCondition = new CfnCondition(this, 'IncludeBudgetCondition', {

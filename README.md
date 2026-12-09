@@ -29,7 +29,7 @@ Details and the required AWS setup are in [docs/fork-release.md](docs/fork-relea
    scripts/upload-release-assets.sh release <your-bucket>
    ```
 
-3. Create or update the CloudFormation stack from that template URL as described in the installation guide below. When updating an existing stack, review the change set first and pass all parameters explicitly.
+3. Create or update the CloudFormation stack from that template URL, see [Installation](#installation). When updating an existing stack, review the change set first and pass all parameters explicitly.
 
 ### How upstream is merged
 
@@ -57,7 +57,13 @@ Install from this fork's GitHub Releases, see [About this fork](#about-this-fork
 
 ### Installation
 
-Installations instructions are available in the [superwerker guide](https://superwerker.awsworkshop.io/installation.html).
+Get the template URL as described in [Deploy from a GitHub Release into your own bucket](#deploy-from-a-github-release-into-your-own-bucket), then create a CloudFormation stack from it in the bucket's region. Parameters:
+
+- `Domain` and `Subdomain`: used for RootMail, see [Technical FAQ](#technical-faq).
+- `NotificationsMail`: optional, enables the Notifications component.
+- `IncludeBudget`, `IncludeServiceControlPolicies`: `Yes` or `No`.
+
+Upstream's [superwerker guide](https://superwerker.awsworkshop.io/installation.html) walks through the same stack creation and the steps after it, such as the DNS delegation for the subdomain. Its template links point to upstream releases; use this fork's template URL instead.
     
 ## What's included in the setup?
 
@@ -84,8 +90,8 @@ AWS provides all the building blocks. superwerker adds the wiring and `how to` s
 
 ## Help & Feedback
 
-- If you encounter problems using superwerker dont hesitate to create an [issue](https://github.com/superwerker/superwerker/issues)
-- Chat with us on the [#superwerker](https://og-aws.slack.com/archives/C01CQ34TC93) channel in the OG-AWS Slack ([invite link](http://slackhatesthe.cloud/)).
+- Problems with this fork: open an [issue in this repository](https://github.com/ThomasKiljanczykDev/superwerker/issues). Support is best-effort.
+- Upstream superwerker has its own [issues](https://github.com/superwerker/superwerker/issues) and the [#superwerker](https://og-aws.slack.com/archives/C01CQ34TC93) channel in the OG-AWS Slack; they do not cover this fork.
 
 ## FAQ
 
@@ -109,7 +115,11 @@ superwerker uses the proven infrastructure-as-code service AWS CloudFormation fo
 
 ### Can I activate and deactivate the features of superwerker individually?
 
-superwerker features can be activated individually. This enables a gradual roll-out and also facilitates installation into an existing AWS set-up.
+Control Tower, RootMail and the account preparation are always installed. These features can be switched individually, which enables a gradual roll-out and facilitates installation into an existing AWS set-up:
+
+- Budget: `IncludeBudget` (`Yes`/`No`)
+- Service control policies: `IncludeServiceControlPolicies` (`Yes`/`No`)
+- Notifications: enabled when `NotificationsMail` is set, disabled when it is empty
 
 ### How do I receive updates?
 
