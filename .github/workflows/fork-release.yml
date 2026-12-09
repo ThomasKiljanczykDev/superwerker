@@ -72,15 +72,14 @@ jobs:
           cache: pnpm
           cache-dependency-path: cdk/pnpm-lock.yaml
 
-      - name: Set up python
-        uses: actions/setup-python@v6
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: '3.14'
+          cache-dependency-glob: cdk/package.json
 
       - name: Install dependencies
-        run: |
-          pip install cfn-flip==1.3.0
-          pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile
         working-directory: cdk
 
       - name: Test
@@ -110,7 +109,7 @@ jobs:
         timeout-minutes: 10
         run: |
           pnpm publish-assets
-          cfn-flip cdk.out/SuperwerkerStack.template.json cdk.out/superwerker.template.yaml
+          uvx cfn-flip==1.3.0 cdk.out/SuperwerkerStack.template.json cdk.out/superwerker.template.yaml
           aws s3 cp cdk.out/superwerker.template.yaml "s3://${ASSET_BUCKET_NAME}/${SUPERWERKER_VERSION}/templates/"
           aws s3 cp cdk.out/SuperwerkerStack.template.json "s3://${ASSET_BUCKET_NAME}/${SUPERWERKER_VERSION}/templates/"
         working-directory: cdk
@@ -125,7 +124,7 @@ jobs:
         run: |
           mkdir -p ../release-dist/assets
           pnpm exec cdk synth --version-reporting false --output cdk.out.release
-          cfn-flip cdk.out.release/SuperwerkerStack.template.json ../release-dist/superwerker.template.yaml
+          uvx cfn-flip==1.3.0 cdk.out.release/SuperwerkerStack.template.json ../release-dist/superwerker.template.yaml
           pnpm exec tsx src/scripts/package-assets.ts cdk.out.release ../release-dist/assets
           tar -C ../release-dist/assets -czf ../release-dist/superwerker-assets.tar.gz .
         working-directory: cdk
