@@ -8,7 +8,7 @@ const require = createRequire(import.meta.url);
 
 // require() returns an untyped module, so its shape can only be asserted.
 function requireCommonJs<T>(id: string): T {
-   
+  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- no type information to narrow against
   return require(id) as T;
 }
 

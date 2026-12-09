@@ -53,6 +53,11 @@ export default defineConfig(
       // Same convention as tsc's noUnusedParameters: Lambda handlers keep the `_context` parameter.
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
 
+      // Narrow, parse (zod) or use `satisfies` instead; `as const` stays allowed. A test that cannot type
+      // a value otherwise disables the rule on that line with a reason.
+      '@typescript-eslint/consistent-type-assertions': ['error', { assertionStyle: 'never' }],
+      '@typescript-eslint/no-non-null-assertion': 'error',
+
       'no-shadow': 'off',
       '@typescript-eslint/no-shadow': 'error',
       '@typescript-eslint/no-floating-promises': 'error',
