@@ -1,5 +1,5 @@
 import { SSMClient, UpdateServiceSettingCommand } from '@aws-sdk/client-ssm';
-import { CdkCustomResourceEvent, CdkCustomResourceResponse } from 'aws-lambda';
+import type { CdkCustomResourceEvent, CdkCustomResourceResponse } from 'aws-lambda';
 
 export const SETTING_ID = '/ssm/documents/console/public-sharing-permission';
 

@@ -47,6 +47,9 @@ export default defineConfig(
           devDependencies: ['**/test/**', '**/scripts/**', '**/*.config.ts'],
           optionalDependencies: false,
           peerDependencies: true,
+          // Types-only module from @types/aws-lambda. import-x wants the runtime package for value
+          // imports; a real runtime import still fails the esbuild bundle at synth.
+          whitelist: ['aws-lambda'],
         },
       ],
 
