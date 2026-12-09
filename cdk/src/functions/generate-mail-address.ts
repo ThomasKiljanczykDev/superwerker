@@ -1,10 +1,15 @@
 import { randomUUID } from 'crypto';
 
 import type { CdkCustomResourceEvent, CdkCustomResourceResponse, Context } from 'aws-lambda';
+import * as z from 'zod/mini';
+
+import { nonEmptyString, parseResourceProperties } from './utils/resource-properties';
 
 export const PROP_DOMAIN = 'Domain';
 export const PROP_NAME = 'Name';
 export const ATTR_EMAIL = 'Email';
+
+const Properties = z.object({ [PROP_DOMAIN]: nonEmptyString(), [PROP_NAME]: nonEmptyString() });
 
 export interface HandlerResponse {
   email: string;
@@ -29,16 +34,7 @@ export async function handler(event: CdkCustomResourceEvent, _context: Context):
   switch (event.RequestType) {
     case 'Create':
     case 'Update':
-      const domain = event.ResourceProperties[PROP_DOMAIN];
-      const accountName = event.ResourceProperties[PROP_NAME];
-      if (!domain || domain === '') {
-        throw new Error('Missing domain');
-      }
-
-      if (!accountName || accountName === '') {
-        throw new Error('Missing name');
-      }
-
+      const { [PROP_DOMAIN]: domain, [PROP_NAME]: accountName } = parseResourceProperties(Properties, event);
       console.log('Creating/updating email address for account');
       const email = await generateEmail(domain);
       return {

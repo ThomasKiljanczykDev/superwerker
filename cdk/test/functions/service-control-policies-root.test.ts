@@ -8,10 +8,10 @@ import {
   OrganizationsClient,
   UpdatePolicyCommand,
 } from '@aws-sdk/client-organizations';
-import type { CloudFormationCustomResourceCreateEvent, Context } from 'aws-lambda';
 import { mockClient } from 'aws-sdk-client-mock';
 
 import { handler } from '../../src/functions/service-control-policies-root';
+import { context, createEvent, deleteEvent, updateEvent } from './fixtures';
 
 const organizationClientMock = mockClient(OrganizationsClient);
 const rootAccountName = 'test-root-account';
@@ -65,16 +65,7 @@ describe('service control policies', () => {
 
     organizationClientMock.on(AttachPolicyCommand).resolves({});
 
-    const response = await handler(
-      {
-        RequestType: 'Create',
-        ResourceProperties: {
-          scpName: 'superwerker-root',
-          policy,
-        },
-      } as unknown as CloudFormationCustomResourceCreateEvent,
-      {} as Context,
-    );
+    const response = await handler(createEvent({ scpName: 'superwerker-root', policy }), context);
 
     expect(response).toMatchObject({ SUCCESS: 'SCPs have been successfully created for Root account' });
 
@@ -102,16 +93,7 @@ describe('service control policies', () => {
       },
     });
 
-    const response = await handler(
-      {
-        RequestType: 'Update',
-        ResourceProperties: {
-          scpName: 'superwerker-root',
-          policy,
-        },
-      } as unknown as CloudFormationCustomResourceCreateEvent,
-      {} as Context,
-    );
+    const response = await handler(updateEvent({ scpName: 'superwerker-root', policy }), context);
 
     expect(response).toEqual({});
     expect(organizationClientMock).toHaveReceivedCommandWith(UpdatePolicyCommand, { PolicyId: logicalResourceId, Name: scpName });
@@ -125,16 +107,7 @@ describe('service control policies', () => {
       .resolvesOnce({ Policies: [{ Name: scpName, Id: policyId }] });
     organizationClientMock.on(UpdatePolicyCommand).resolves({});
 
-    await handler(
-      {
-        RequestType: 'Update',
-        ResourceProperties: {
-          scpName: scpName,
-          policy,
-        },
-      } as unknown as CloudFormationCustomResourceCreateEvent,
-      {} as Context,
-    );
+    await handler(updateEvent({ scpName: scpName, policy }), context);
 
     expect(organizationClientMock).toHaveReceivedCommandTimes(ListPoliciesCommand, 2);
     expect(organizationClientMock).toHaveReceivedCommandWith(UpdatePolicyCommand, { PolicyId: policyId });
@@ -163,15 +136,7 @@ describe('service control policies', () => {
     organizationClientMock.on(DetachPolicyCommand).resolves({});
     organizationClientMock.on(DeletePolicyCommand).resolves({});
 
-    await handler(
-      {
-        RequestType: 'Delete',
-        ResourceProperties: {
-          scpName: scpName,
-        },
-      } as unknown as CloudFormationCustomResourceCreateEvent,
-      {} as Context,
-    );
+    await handler(deleteEvent({ scpName: scpName }), context);
 
     expect(organizationClientMock).toHaveReceivedCommandWith(DetachPolicyCommand, {
       PolicyId: policyId,
@@ -181,6 +146,7 @@ describe('service control policies', () => {
     expect(organizationClientMock).toHaveReceivedCommandWith(DeletePolicyCommand, {
       PolicyId: policyId,
     });
+    expect(organizationClientMock).toHaveReceivedCommandTimes(ListPoliciesCommand, 1);
   });
 
   it('no root account found in organization', async () => {
@@ -188,18 +154,7 @@ describe('service control policies', () => {
       Roots: [],
     });
 
-    await expect(
-      handler(
-        {
-          RequestType: 'Create',
-          ResourceProperties: {
-            Description: logicalResourceId,
-            scpName: scpName,
-          },
-        } as unknown as CloudFormationCustomResourceCreateEvent,
-        {} as Context,
-      ),
-    ).rejects.toThrow('No root account found in the organization');
+    await expect(handler(createEvent({ scpName: scpName, policy }), context)).rejects.toThrow('No root account found in the organization');
   });
 
   it('no matching policy found', async () => {
@@ -223,18 +178,9 @@ describe('service control policies', () => {
       },
     });
 
-    await expect(
-      handler(
-        {
-          RequestType: 'Update',
-          ResourceProperties: {
-            Description: logicalResourceId,
-            scpName: 'mock-scp-name', //should throw an error since there will be no matching policy for this name
-          },
-        } as unknown as CloudFormationCustomResourceCreateEvent,
-        {} as Context,
-      ),
-    ).rejects.toThrow('No SCP Policy found for the name: mock-scp-name');
+    await expect(handler(updateEvent({ scpName: 'mock-scp-name', policy }), context)).rejects.toThrow(
+      'No SCP Policy found for the name: mock-scp-name',
+    );
   });
 
   it('delete failed for scp when DetachPolicyCommand fails', async () => {
@@ -260,44 +206,33 @@ describe('service control policies', () => {
     organizationClientMock.on(DetachPolicyCommand).rejects(new Error('PolicyNotAttachedException'));
     organizationClientMock.on(DeletePolicyCommand).resolves({});
 
-    await expect(
-      handler(
-        {
-          RequestType: 'Delete',
-          ResourceProperties: {
-            scpName: scpName,
-          },
-        } as unknown as CloudFormationCustomResourceCreateEvent,
-        {} as Context,
-      ),
-    ).rejects.toThrow('PolicyNotAttachedException');
+    await expect(handler(deleteEvent({ scpName: scpName }), context)).rejects.toThrow('PolicyNotAttachedException');
   });
 
-  it('fails Create without a policy property before touching Organizations', async () => {
+  it.each([
+    ['Create', createEvent],
+    ['Update', updateEvent],
+  ])('fails %s without a policy property before touching Organizations', async (_requestType, event) => {
     organizationClientMock.on(ListRootsCommand).resolves({ Roots: [{ Id: rootAccountId }] });
-
-    await expect(
-      handler(
-        { RequestType: 'Create', ResourceProperties: { scpName } } as unknown as CloudFormationCustomResourceCreateEvent,
-        {} as Context,
-      ),
-    ).rejects.toThrow('Missing required resource property: policy');
-
-    expect(organizationClientMock).toHaveReceivedCommandTimes(CreatePolicyCommand, 0);
-    expect(organizationClientMock).toHaveReceivedCommandTimes(AttachPolicyCommand, 0);
-  });
-
-  it('fails Update without a policy property instead of sending empty content', async () => {
     organizationClientMock.on(ListPoliciesCommand).resolves({ Policies: [{ Name: scpName, Id: policyId }] });
 
-    await expect(
-      handler(
-        { RequestType: 'Update', ResourceProperties: { scpName } } as unknown as CloudFormationCustomResourceCreateEvent,
-        {} as Context,
-      ),
-    ).rejects.toThrow('Missing required resource property: policy');
+    const result = handler(event({ scpName }, { logicalResourceId: 'SCPRoot' }), context);
 
-    expect(organizationClientMock).toHaveReceivedCommandTimes(UpdatePolicyCommand, 0);
+    await expect(result).rejects.toThrow('Invalid ResourceProperties for SCPRoot');
+    await expect(result).rejects.toThrow('at policy');
+    expect(organizationClientMock).not.toHaveReceivedAnyCommand();
+  });
+
+  it.each([
+    ['Create', createEvent],
+    ['Update', updateEvent],
+    ['Delete', deleteEvent],
+  ])('fails %s without an scpName property before touching Organizations', async (_requestType, event) => {
+    const result = handler(event({ policy }, { logicalResourceId: 'SCPRoot' }), context);
+
+    await expect(result).rejects.toThrow('Invalid ResourceProperties for SCPRoot');
+    await expect(result).rejects.toThrow('at scpName');
+    expect(organizationClientMock).not.toHaveReceivedAnyCommand();
   });
 
   it('Update keeps the physical resource id', async () => {
@@ -305,13 +240,8 @@ describe('service control policies', () => {
     organizationClientMock.on(UpdatePolicyCommand).resolves({});
 
     const response = await handler(
-      {
-        RequestType: 'Update',
-        PhysicalResourceId: 'existing-physical-id',
-        ResourceProperties: { scpName, policy },
-        OldResourceProperties: { scpName },
-      } as unknown as CloudFormationCustomResourceCreateEvent,
-      {} as Context,
+      updateEvent({ scpName, policy }, { physicalResourceId: 'existing-physical-id', oldProperties: { scpName } }),
+      context,
     );
 
     expect(response.PhysicalResourceId).toBeUndefined();

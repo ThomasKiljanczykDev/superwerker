@@ -2,6 +2,23 @@ import { PublishCommand, SNSClient } from '@aws-sdk/client-sns';
 import { mockClient } from 'aws-sdk-client-mock';
 
 import { handler } from '../../src/functions/notification-opsitem-created';
+import { context } from './fixtures';
+
+type OpsItemCreatedEvent = Parameters<typeof handler>[0];
+
+function opsItemCreatedEvent(detail: OpsItemCreatedEvent['detail']): OpsItemCreatedEvent {
+  return {
+    id: 'event-id',
+    version: '0',
+    account: '123456789012',
+    time: '2026-01-01T00:00:00Z',
+    region: 'us-east-1',
+    resources: [],
+    source: 'aws.ssm',
+    'detail-type': 'AWS API Call via CloudTrail',
+    detail,
+  };
+}
 
 const snsClientMock = mockClient(SNSClient);
 const opsItemId = 'message_123';
@@ -31,18 +48,16 @@ describe('notifications_opsitems', () => {
     });
 
     await handler(
-      {
-        detail: {
-          responseElements: {
-            opsItemId: opsItemId,
-          },
-          requestParameters: {
-            description: description,
-            title: title,
-          },
+      opsItemCreatedEvent({
+        responseElements: {
+          opsItemId: opsItemId,
         },
-      },
-      {},
+        requestParameters: {
+          description: description,
+          title: title,
+        },
+      }),
+      context,
     );
 
     expect(snsClientMock).toReceiveCommandTimes(PublishCommand, 1);
@@ -59,18 +74,16 @@ describe('notifications_opsitems', () => {
     });
 
     await handler(
-      {
-        detail: {
-          responseElements: {
-            opsItemId: opsItemId,
-          },
-          requestParameters: {
-            description: description,
-            title: titleLong,
-          },
+      opsItemCreatedEvent({
+        responseElements: {
+          opsItemId: opsItemId,
         },
-      },
-      {},
+        requestParameters: {
+          description: description,
+          title: titleLong,
+        },
+      }),
+      context,
     );
 
     expect(snsClientMock).toReceiveCommandTimes(PublishCommand, 1);

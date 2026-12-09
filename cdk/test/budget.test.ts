@@ -3,11 +3,12 @@ import { Template } from 'aws-cdk-lib/assertions';
 import { BUNDLING_STACKS } from 'aws-cdk-lib/cx-api';
 
 import { BudgetStack } from '../src/stacks/budget';
+import { templateResources } from './template-resources';
 
 // Disable asset bundling while testing.
 const app = new App({ context: { [BUNDLING_STACKS]: [] } });
 const stack = new BudgetStack(new Stack(app, 'parent'), 'stack', {});
-const resources = Template.fromStack(stack).toJSON().Resources as { [key: string]: { Type: string } };
+const resources = templateResources(Template.fromStack(stack));
 
 // Logical IDs carried over from the pre-CDK template; changing one replaces the deployed resource.
 describe('logical ids', () => {

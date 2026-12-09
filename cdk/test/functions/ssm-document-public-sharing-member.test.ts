@@ -5,13 +5,20 @@ import { mockClient } from 'aws-sdk-client-mock';
 
 // The handler is CommonJS and loads the SDK's CommonJS build, which is the one the mock has to patch.
 const require = createRequire(import.meta.url);
-const { SSMClient, UpdateServiceSettingCommand } = require('@aws-sdk/client-ssm') as {
+
+// require() returns an untyped module, so its shape can only be asserted.
+function requireCommonJs<T>(id: string): T {
+  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- no type information to narrow against
+  return require(id) as T;
+}
+
+const { SSMClient, UpdateServiceSettingCommand } = requireCommonJs<{
   SSMClient: typeof SSMClientType;
   UpdateServiceSettingCommand: typeof UpdateServiceSettingCommandType;
-};
-const { handler } = require('../../src/functions/ssm-document-public-sharing-member.cjs') as {
+}>('@aws-sdk/client-ssm');
+const { handler } = requireCommonJs<{
   handler: (event: object, context: object) => Promise<void>;
-};
+}>('../../src/functions/ssm-document-public-sharing-member.cjs');
 
 const SETTING_ID = '/ssm/documents/console/public-sharing-permission';
 const RESPONSE_URL = 'https://cloudformation-custom-resource-response.example/response';

@@ -2,7 +2,6 @@ import Fs from 'fs';
 
 import {
   CfnParameter,
-  CfnResource,
   aws_iam as iam,
   NestedStack,
   NestedStackProps,
@@ -14,9 +13,9 @@ import {
   Validations,
 } from 'aws-cdk-lib';
 import * as cdk from 'aws-cdk-lib';
-import { CfnRole } from 'aws-cdk-lib/aws-iam';
 import { Construct } from 'constructs';
 
+import { defaultCfnResource } from '../constructs/cfn';
 import { HostedZoneDkim } from '../constructs/rootmail-hosted-zone-dkim';
 
 export class RootmailStack extends NestedStack {
@@ -50,11 +49,15 @@ export class RootmailStack extends NestedStack {
       encryption: s3.BucketEncryption.S3_MANAGED,
       enforceSSL: true,
     });
-    (this.emailBucket.node.defaultChild as CfnResource).overrideLogicalId('EmailBucket');
+    defaultCfnResource(this.emailBucket).overrideLogicalId('EmailBucket');
     this.emailBucket.applyRemovalPolicy(RemovalPolicy.RETAIN);
 
     this.emailBucket.grantPut(new iam.ServicePrincipal('ses.amazonaws.com'), 'RootMail/*');
-    (this.emailBucket.policy!.node.defaultChild as CfnResource).overrideLogicalId('EmailBucketPolicy');
+    const emailBucketPolicy = this.emailBucket.policy;
+    if (!emailBucketPolicy) {
+      throw new Error('EmailBucket has no bucket policy');
+    }
+    defaultCfnResource(emailBucketPolicy).overrideLogicalId('EmailBucketPolicy');
 
     Validations.of(this.emailBucket).acknowledge({
       id: 'AwsSolutions-S1',
@@ -67,14 +70,18 @@ export class RootmailStack extends NestedStack {
       comment: 'Created by superwerker',
       addTrailingDot: false,
     });
-    (hostedZone.node.defaultChild as CfnResource).overrideLogicalId('HostedZone');
+    defaultCfnResource(hostedZone).overrideLogicalId('HostedZone');
 
+    const nameServers = hostedZone.hostedZoneNameServers;
+    if (!nameServers) {
+      throw new Error('HostedZone has no name servers');
+    }
     const hostedZoneSSMParameter = new ssm.StringListParameter(this, 'HostedZoneSSMParameter', {
       parameterName: hostedZoneParameterName.valueAsString,
-      stringListValue: hostedZone.hostedZoneNameServers!,
+      stringListValue: nameServers,
       simpleName: false,
     });
-    (hostedZoneSSMParameter.node.defaultChild as CfnResource).overrideLogicalId('HostedZoneSSMParameter');
+    defaultCfnResource(hostedZoneSSMParameter).overrideLogicalId('HostedZoneSSMParameter');
 
     const propagationParameter = new ssm.StringParameter(this, 'PropagationParameter', {
       parameterName: propagationParameterName.valueAsString,
@@ -95,7 +102,7 @@ export class RootmailStack extends NestedStack {
       path: '/',
       managedPolicies: [iam.ManagedPolicy.fromAwsManagedPolicyName('AdministratorAccess')],
     });
-    (stackSetExecutionRole.node.defaultChild as CfnRole).overrideLogicalId('StackSetExecutionRole');
+    defaultCfnResource(stackSetExecutionRole).overrideLogicalId('StackSetExecutionRole');
 
     const stackSetAdminRole = new iam.Role(this, 'StackSetAdministrationRole', {
       assumedBy: new iam.ServicePrincipal('cloudformation.amazonaws.com'),
@@ -111,7 +118,7 @@ export class RootmailStack extends NestedStack {
         }),
       },
     });
-    (stackSetAdminRole.node.defaultChild as CfnRole).overrideLogicalId('StackSetAdministrationRole');
+    defaultCfnResource(stackSetAdminRole).overrideLogicalId('StackSetAdministrationRole');
 
     new cdk.CfnStackSet(this, 'SESReceiveStack', {
       permissionModel: 'SELF_MANAGED',

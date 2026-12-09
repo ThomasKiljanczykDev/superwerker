@@ -1,12 +1,13 @@
 import * as path from 'path';
 
-import { CfnResource, CustomResource, Duration, NestedStack, NestedStackProps, Stack } from 'aws-cdk-lib';
+import { CustomResource, Duration, NestedStack, NestedStackProps, Stack } from 'aws-cdk-lib';
 import { Effect, PolicyDocument, PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import { Runtime } from 'aws-cdk-lib/aws-lambda';
 import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
 import { Provider } from 'aws-cdk-lib/custom-resources';
 import { Construct } from 'constructs';
 
+import { defaultCfnResource } from '../constructs/cfn';
 import { functionLogGroup } from '../constructs/function-log-group';
 
 export class ServiceControlPoliciesStack extends NestedStack {
@@ -32,7 +33,7 @@ export class ServiceControlPoliciesStack extends NestedStack {
       },
     });
 
-    (scpRoot.node.defaultChild as CfnResource).overrideLogicalId('SCPRoot');
+    defaultCfnResource(scpRoot).overrideLogicalId('SCPRoot');
   }
 }
 
@@ -40,7 +41,8 @@ class ServiceControlPolicyRootProvider extends Construct {
   public static getOrCreate(scope: Construct) {
     const stack = Stack.of(scope);
     const id = 'superwerker.service-control-policy-root-provider';
-    const x = (stack.node.tryFindChild(id) as ServiceControlPolicyRootProvider) || new ServiceControlPolicyRootProvider(stack, id);
+    const existing = stack.node.tryFindChild(id);
+    const x = existing instanceof ServiceControlPolicyRootProvider ? existing : new ServiceControlPolicyRootProvider(stack, id);
     return x.provider.serviceToken;
   }
 

@@ -1,15 +1,10 @@
 import { EventBridgeClient, PutEventsCommand } from '@aws-sdk/client-eventbridge';
-import type {
-  CloudFormationCustomResourceCreateEvent,
-  CloudFormationCustomResourceDeleteEvent,
-  CloudFormationCustomResourceUpdateEvent,
-  Context,
-} from 'aws-lambda';
 import { mockClient } from 'aws-sdk-client-mock';
 
 import { handler } from '../../src/functions/superwerker-bootstrap-function';
+import { context, createEvent, deleteEvent, updateEvent } from './fixtures';
 
-var eventBridgeClientMock = mockClient(EventBridgeClient);
+const eventBridgeClientMock = mockClient(EventBridgeClient);
 
 describe('superwerker bootstrap function', () => {
   beforeEach(() => {
@@ -24,12 +19,7 @@ describe('superwerker bootstrap function', () => {
   it('puts parameters for each account and sends events', async () => {
     eventBridgeClientMock.on(PutEventsCommand).resolves({});
 
-    await handler(
-      {
-        RequestType: 'Create',
-      } as unknown as CloudFormationCustomResourceCreateEvent,
-      {} as Context,
-    );
+    await handler(createEvent(), context);
 
     expect(eventBridgeClientMock).toHaveReceivedCommandWith(PutEventsCommand, {
       Entries: [
@@ -45,12 +35,7 @@ describe('superwerker bootstrap function', () => {
   });
 
   it('Custom Resource Update', async () => {
-    const result = await handler(
-      {
-        RequestType: 'Update',
-      } as unknown as CloudFormationCustomResourceUpdateEvent,
-      {} as Context,
-    );
+    const result = await handler(updateEvent(), context);
 
     expect(eventBridgeClientMock).not.toHaveReceivedCommand(PutEventsCommand);
 
@@ -58,12 +43,7 @@ describe('superwerker bootstrap function', () => {
   });
 
   it('Custom Resource Delete', async () => {
-    const result = await handler(
-      {
-        RequestType: 'Delete',
-      } as unknown as CloudFormationCustomResourceDeleteEvent,
-      {} as Context,
-    );
+    const result = await handler(deleteEvent(), context);
 
     expect(eventBridgeClientMock).not.toHaveReceivedCommand(PutEventsCommand);
 

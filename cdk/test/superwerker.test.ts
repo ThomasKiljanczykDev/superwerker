@@ -3,6 +3,7 @@ import { Template } from 'aws-cdk-lib/assertions';
 import { BUNDLING_STACKS } from 'aws-cdk-lib/cx-api';
 
 import { SuperwerkerStack } from '../src/stacks/superwerker';
+import { templateResources } from './template-resources';
 
 // Disable asset bundling while testing.
 // This context needs to be passed to all instances of cdk.App in the test case.
@@ -13,7 +14,7 @@ const context = {
 const app = new App({ context });
 const stack = new SuperwerkerStack(app, 'stack', {});
 const template = Template.fromStack(stack);
-const resources = template.toJSON().Resources as { [key: string]: { [key: string]: any } };
+const resources = templateResources(template);
 
 describe('parameters', () => {
   test('only the supported parameters are exposed', () => {
@@ -47,7 +48,7 @@ describe('nested stacks', () => {
     expect(resource?.Type).toBe('AWS::CloudFormation::Stack');
     expect(resource.Condition).toBe(expected.Condition);
     expect(resource.DependsOn).toEqual(expected.DependsOn);
-    expect(Object.keys(resource.Properties.Parameters ?? {}).sort()).toEqual((expected.Parameters ?? []).sort());
+    expect(Object.keys(resource.Properties?.Parameters ?? {}).sort()).toEqual((expected.Parameters ?? []).sort());
   });
 
   test('no other nested stacks', () => {
@@ -64,6 +65,6 @@ describe('email generation', () => {
     ['GeneratedLogArchiveAWSAccountEmail92CF255B', SuperwerkerStack.LOG_ARCHIVE_ACCOUNT],
   ])('%s', (logicalId, name) => {
     expect(resources[logicalId]?.Type).toBe('Custom::GenerateEmailAddress');
-    expect(resources[logicalId].Properties.Name).toBe(name);
+    expect(resources[logicalId].Properties?.Name).toBe(name);
   });
 });

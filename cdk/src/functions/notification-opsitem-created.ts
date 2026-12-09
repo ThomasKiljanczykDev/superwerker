@@ -1,8 +1,15 @@
 import { PublishCommand, SNSClient } from '@aws-sdk/client-sns';
+import type { Context, EventBridgeEvent } from 'aws-lambda';
 
 const snsClient = new SNSClient();
 
-export async function handler(event: any, _context: any) {
+// CloudTrail record of an ssm:CreateOpsItem call, matched by the NotificationOpsItemCreated rule.
+interface CreateOpsItemCall {
+  requestParameters: { title: string; description: string };
+  responseElements: { opsItemId: string };
+}
+
+export async function handler(event: EventBridgeEvent<'AWS API Call via CloudTrail', CreateOpsItemCall>, _context: Context) {
   const region = process.env.AWS_REGION;
   const responseElements = event.detail.responseElements;
   const id = responseElements.opsItemId;

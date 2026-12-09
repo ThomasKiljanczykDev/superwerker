@@ -15,7 +15,9 @@ import {
   SSMClient,
 } from '@aws-sdk/client-ssm';
 import type { CdkCustomResourceEvent, CdkCustomResourceResponse, Context } from 'aws-lambda';
-import axios from 'axios';
+import * as z from 'zod/mini';
+
+import { nonEmptyString, parseResourceProperties } from './utils/resource-properties';
 
 const CT_VERSION = '3.3';
 const CT_SECURITY_OU_NAME = 'Security';
@@ -23,28 +25,45 @@ const CT_SANDBOX_OU_NAME = 'Sandbox';
 const CT_BUCKET_RETENTION_LOGGING = '90';
 const CT_BUCKET_RETENTION_ACCESS_LOGGING = '365';
 
+const Properties = z.object({
+  ServiceToken: nonEmptyString(),
+  SIGNAL_URL: nonEmptyString(),
+  CONTROL_TOWER_VERSION_PARAMETER: nonEmptyString(),
+  CONTROL_TOWER_REGIONS_PARAMETER: nonEmptyString(),
+  CONTROL_TOWER_KMS_KEY_PARAMETER: nonEmptyString(),
+  CONTROL_TOWER_SECURITY_OU_PARAMETER: nonEmptyString(),
+  CONTROL_TOWER_SANDBOX_OU_PARAMETER: nonEmptyString(),
+  CONTROL_TOWER_BUCKET_RETENTION_LOGGING_PARAMETER: nonEmptyString(),
+  CONTROL_TOWER_BUCKET_RETENTION_ACCESS_LOGGING_PARAMETER: nonEmptyString(),
+});
+
 export async function handler(event: CdkCustomResourceEvent, _context: Context): Promise<CdkCustomResourceResponse> {
   console.log(event);
-  const CT_REGIONS = event.ResourceProperties.ServiceToken.split(':')[3];
-
-  const cfnSignal = event.ResourceProperties.SIGNAL_URL;
-  const controlTowerVersionParameterName = event.ResourceProperties.CONTROL_TOWER_VERSION_PARAMETER;
-  const controlTowerRegionsParameterName = event.ResourceProperties.CONTROL_TOWER_REGIONS_PARAMETER;
-  const controlTowerKmsKeyParameterName = event.ResourceProperties.CONTROL_TOWER_KMS_KEY_PARAMETER;
-  const securityOuSsmParameterName = event.ResourceProperties.CONTROL_TOWER_SECURITY_OU_PARAMETER;
-  const sandboxOuSsmParameterName = event.ResourceProperties.CONTROL_TOWER_SANDBOX_OU_PARAMETER;
-  const bucketRetetionLoggingParameterName = event.ResourceProperties.CONTROL_TOWER_BUCKET_RETENTION_LOGGING_PARAMETER;
-  const bucketRetetionAccessLoggingParameterName = event.ResourceProperties.CONTROL_TOWER_BUCKET_RETENTION_ACCESS_LOGGING_PARAMETER;
 
   switch (event.RequestType) {
-    // @ts-ignore
     case 'Create':
     case 'Update':
+      const {
+        ServiceToken: serviceToken,
+        SIGNAL_URL: cfnSignal,
+        CONTROL_TOWER_VERSION_PARAMETER: controlTowerVersionParameterName,
+        CONTROL_TOWER_REGIONS_PARAMETER: controlTowerRegionsParameterName,
+        CONTROL_TOWER_KMS_KEY_PARAMETER: controlTowerKmsKeyParameterName,
+        CONTROL_TOWER_SECURITY_OU_PARAMETER: securityOuSsmParameterName,
+        CONTROL_TOWER_SANDBOX_OU_PARAMETER: sandboxOuSsmParameterName,
+        CONTROL_TOWER_BUCKET_RETENTION_LOGGING_PARAMETER: bucketRetetionLoggingParameterName,
+        CONTROL_TOWER_BUCKET_RETENTION_ACCESS_LOGGING_PARAMETER: bucketRetetionAccessLoggingParameterName,
+      } = parseResourceProperties(Properties, event);
+      const CT_REGIONS = serviceToken.split(':')[3];
+
       console.log('Creating organizations...');
       let physicalResourceId;
       try {
         const organization = await createOrganizations();
-        physicalResourceId = organization.Organization!.Id;
+        physicalResourceId = organization.Organization?.Id;
+        if (!physicalResourceId) {
+          throw new Error('CreateOrganization returned no organization id');
+        }
       } catch (e) {
         if (e instanceof AlreadyInOrganizationException) {
           console.log('Organization already exists, skipping creation');
@@ -85,11 +104,7 @@ export async function handler(event: CdkCustomResourceEvent, _context: Context):
         ParameterType.STRING_LIST,
       );
 
-      const controlTowerKmsKeyArn = await getOrCreateControlTowerKmsKeyArn(
-        ssmClient,
-        controlTowerKmsKeyParameterName,
-        event.ResourceProperties.ServiceToken,
-      );
+      const controlTowerKmsKeyArn = await getOrCreateControlTowerKmsKeyArn(ssmClient, controlTowerKmsKeyParameterName, serviceToken);
       await createSsmParameter(
         ssmClient,
         controlTowerKmsKeyParameterName,
@@ -113,21 +128,33 @@ export async function handler(event: CdkCustomResourceEvent, _context: Context):
 
       // signal cloudformation stack that control tower setup is complete
       console.log('Signaling cloudformation stack', cfnSignal);
-      await axios
-        .put(cfnSignal, {
-          Status: 'SUCCESS',
-          Reason: 'Organization creation completed',
-          UniqueId: 'doesthisreallyhavetobeunique',
-          Data: 'Organization creation completed',
-        })
-        .catch(function (error) {
-          console.log('Error when sending cloudformation signal', error);
-        });
+      await signalWaitCondition(cfnSignal);
 
       return { PhysicalResourceId: physicalResourceId };
 
     case 'Delete':
       return {};
+  }
+}
+
+// A failed signal is logged, not thrown: the WaitCondition times out instead of failing this resource.
+export async function signalWaitCondition(signalUrl: string): Promise<void> {
+  try {
+    const response = await fetch(signalUrl, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        Status: 'SUCCESS',
+        Reason: 'Organization creation completed',
+        UniqueId: 'doesthisreallyhavetobeunique',
+        Data: 'Organization creation completed',
+      }),
+    });
+    if (!response.ok) {
+      throw new Error(`Request failed with status code ${response.status}`);
+    }
+  } catch (error) {
+    console.log('Error when sending cloudformation signal', error);
   }
 }
 
@@ -185,8 +212,11 @@ export async function getOrCreateControlTowerKmsKeyArn(ssmClient: SSMClient, par
       }),
     }),
   );
-  await kmsClient.send(new EnableKeyRotationCommand({ KeyId: KeyMetadata!.KeyId }));
-  return KeyMetadata!.Arn!;
+  if (!KeyMetadata?.Arn) {
+    throw new Error('CreateKey returned no key metadata');
+  }
+  await kmsClient.send(new EnableKeyRotationCommand({ KeyId: KeyMetadata.KeyId }));
+  return KeyMetadata.Arn;
 }
 
 export async function createSsmParameter(

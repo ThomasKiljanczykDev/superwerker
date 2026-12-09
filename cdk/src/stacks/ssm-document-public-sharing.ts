@@ -1,7 +1,7 @@
 import Fs from 'fs';
 import * as path from 'path';
 
-import { Arn, ArnFormat, CfnResource, CfnStackSet, CustomResource, Duration, NestedStack, NestedStackProps, Stack } from 'aws-cdk-lib';
+import { Arn, ArnFormat, CfnStackSet, CustomResource, Duration, NestedStack, NestedStackProps, Stack } from 'aws-cdk-lib';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import { Runtime } from 'aws-cdk-lib/aws-lambda';
 import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
@@ -9,6 +9,7 @@ import * as ssm from 'aws-cdk-lib/aws-ssm';
 import { AwsCustomResource, AwsCustomResourcePolicy, PhysicalResourceId, Provider } from 'aws-cdk-lib/custom-resources';
 import { Construct } from 'constructs';
 
+import { defaultCfnResource } from '../constructs/cfn';
 import { functionLogGroup } from '../constructs/function-log-group';
 import { SETTING_ID } from '../functions/ssm-document-public-sharing-management';
 import { PrepareStack } from './prepare';
@@ -95,7 +96,7 @@ export class SsmDocumentPublicSharingStack extends NestedStack {
       resourceType: 'Custom::SsmDocumentPublicSharing',
       properties: { Regions: governedRegions },
     });
-    (managementAccountSetting.node.defaultChild as CfnResource).overrideLogicalId('ManagementAccount');
+    defaultCfnResource(managementAccountSetting).overrideLogicalId('ManagementAccount');
 
     const awsCustomResourceLogGroup = functionLogGroup(this, 'OrganizationsLookupLogs');
 
@@ -180,7 +181,8 @@ class ManagementAccountProvider extends Construct {
   public static getOrCreate(scope: Construct) {
     const stack = Stack.of(scope);
     const id = 'superwerker.ssm-document-public-sharing-provider';
-    const x = (stack.node.tryFindChild(id) as ManagementAccountProvider) || new ManagementAccountProvider(stack, id);
+    const existing = stack.node.tryFindChild(id);
+    const x = existing instanceof ManagementAccountProvider ? existing : new ManagementAccountProvider(stack, id);
     return x.provider.serviceToken;
   }
 

@@ -50,7 +50,8 @@ class PrepareAccountProvider extends Construct {
   public static getOrCreate(scope: Construct) {
     const stack = Stack.of(scope);
     const id = 'superwerker.prepare-account-provider';
-    const x = (stack.node.tryFindChild(id) as PrepareAccountProvider) || new PrepareAccountProvider(stack, id);
+    const existing = stack.node.tryFindChild(id);
+    const x = existing instanceof PrepareAccountProvider ? existing : new PrepareAccountProvider(stack, id);
     return x.provider.serviceToken;
   }
 

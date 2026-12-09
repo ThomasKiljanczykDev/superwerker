@@ -17,6 +17,7 @@ import { ArnPrincipal } from 'aws-cdk-lib/aws-iam';
 import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
 import { Construct } from 'constructs';
 
+import { defaultCfnResource } from '../constructs/cfn';
 import { functionLogGroup } from '../constructs/function-log-group';
 
 export class NotificationsStack extends NestedStack {
@@ -32,7 +33,7 @@ export class NotificationsStack extends NestedStack {
       enforceSSL: true,
     });
     notificationTopic.addSubscription(new subscriptions.EmailSubscription(notificationsMail.valueAsString));
-    (notificationTopic.node.defaultChild as sns.CfnTopic).overrideLogicalId('NotificationTopic');
+    defaultCfnResource(notificationTopic).overrideLogicalId('NotificationTopic');
 
     // NotificationOpsItemCreated
     const notificationOpsItemCreatedFn = new NodejsFunction(this, 'NotificationOpsItemCreated', {
@@ -46,13 +47,17 @@ export class NotificationsStack extends NestedStack {
       },
     });
 
-    (notificationOpsItemCreatedFn.node.defaultChild as lambda.CfnFunction).overrideLogicalId('NotificationOpsItemCreated');
+    defaultCfnResource(notificationOpsItemCreatedFn).overrideLogicalId('NotificationOpsItemCreated');
+    const notificationOpsItemCreatedRole = notificationOpsItemCreatedFn.role;
+    if (!notificationOpsItemCreatedRole) {
+      throw new Error('NotificationOpsItemCreated has no execution role');
+    }
 
     notificationTopic.addToResourcePolicy(
       new iam.PolicyStatement({
         actions: ['sns:Publish'],
         resources: [notificationTopic.topicArn],
-        principals: [new ArnPrincipal(notificationOpsItemCreatedFn.role!.roleArn)],
+        principals: [new ArnPrincipal(notificationOpsItemCreatedRole.roleArn)],
         effect: iam.Effect.ALLOW,
       }),
     );

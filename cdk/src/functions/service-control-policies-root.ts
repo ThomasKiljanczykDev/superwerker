@@ -10,23 +10,29 @@ import {
   UpdatePolicyCommand,
 } from '@aws-sdk/client-organizations';
 import type { CdkCustomResourceEvent, CdkCustomResourceResponse, Context } from 'aws-lambda';
+import * as z from 'zod/mini';
 
+import { nonEmptyString, parseResourceProperties } from './utils/resource-properties';
 import { throttlingBackOff } from './utils/throttle';
 
+const DeleteProperties = z.object({ scpName: nonEmptyString() });
+const Properties = z.extend(DeleteProperties, { policy: nonEmptyString() });
+
 export async function handler(event: CdkCustomResourceEvent, _context: Context): Promise<CdkCustomResourceResponse> {
-  let client = new OrganizationsClient({ region: 'us-east-1' });
+  const client = new OrganizationsClient({ region: 'us-east-1' });
 
   switch (event.RequestType) {
     case 'Create':
       console.log('Creating Policy for: ', event.LogicalResourceId);
       try {
-        let rootId = await getRootId(client);
+        const { scpName, policy } = parseResourceProperties(Properties, event);
+        const rootId = await getRootId(client);
 
         const commandCreatePolicy = new CreatePolicyCommand({
           Type: PolicyType.SERVICE_CONTROL_POLICY,
           Description: `superwerker - ${event.LogicalResourceId}`,
-          Name: event.ResourceProperties.scpName,
-          Content: getPolicyContent(event),
+          Name: scpName,
+          Content: policy,
         });
 
         const responseCreatePolicy = await throttlingBackOff(() => client.send(commandCreatePolicy));
@@ -46,13 +52,14 @@ export async function handler(event: CdkCustomResourceEvent, _context: Context):
 
     case 'Update':
       try {
-        const policyId = await getPolicyId(client, event.ResourceProperties.scpName);
+        const { scpName, policy } = parseResourceProperties(Properties, event);
+        const policyId = await getPolicyId(client, scpName);
 
         const commandUpdatePolicy = new UpdatePolicyCommand({
           PolicyId: policyId,
           Description: `superwerker - ${event.LogicalResourceId}`,
-          Name: event.ResourceProperties.scpName,
-          Content: getPolicyContent(event),
+          Name: scpName,
+          Content: policy,
         });
 
         await throttlingBackOff(() => client.send(commandUpdatePolicy));
@@ -66,9 +73,10 @@ export async function handler(event: CdkCustomResourceEvent, _context: Context):
       console.log('Deleting Policy: ', event.LogicalResourceId);
 
       try {
+        const { scpName } = parseResourceProperties(DeleteProperties, event);
         const rootId = await getRootId(client);
 
-        const policyId = await getPolicyId(client, event.ResourceProperties.scpName);
+        const policyId = await getPolicyId(client, scpName);
 
         const commandDetachPolicy = new DetachPolicyCommand({
           PolicyId: policyId,
@@ -78,7 +86,7 @@ export async function handler(event: CdkCustomResourceEvent, _context: Context):
         await throttlingBackOff(() => client.send(commandDetachPolicy));
 
         const commandDeletePolicy = new DeletePolicyCommand({
-          PolicyId: await getPolicyId(client, event.ResourceProperties.scpName),
+          PolicyId: policyId,
         });
 
         await throttlingBackOff(() => client.send(commandDeletePolicy));
@@ -88,14 +96,6 @@ export async function handler(event: CdkCustomResourceEvent, _context: Context):
         throw e;
       }
   }
-}
-
-function getPolicyContent(event: CdkCustomResourceEvent): string {
-  const policy: unknown = event.ResourceProperties.policy;
-  if (typeof policy !== 'string' || policy.length === 0) {
-    throw new Error('Missing required resource property: policy');
-  }
-  return policy;
 }
 
 async function getRootId(organizationClient: OrganizationsClient): Promise<string | undefined> {

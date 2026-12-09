@@ -41,8 +41,8 @@ class HostedZoneDKIMPropagationProvider extends Construct {
   public static getOrCreate(scope: Construct, props: HostedZoneDKIMPropagationProviderProps) {
     const stack = Stack.of(scope);
     const id = 'rootmail.hosted-zone-dkim-propagation-provider';
-    const x =
-      (Node.of(stack).tryFindChild(id) as HostedZoneDKIMPropagationProvider) || new HostedZoneDKIMPropagationProvider(stack, id, props);
+    const existing = Node.of(stack).tryFindChild(id);
+    const x = existing instanceof HostedZoneDKIMPropagationProvider ? existing : new HostedZoneDKIMPropagationProvider(stack, id, props);
     return x.provider.serviceToken;
   }
 

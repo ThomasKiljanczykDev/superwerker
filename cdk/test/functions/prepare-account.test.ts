@@ -13,32 +13,43 @@ import {
   PutParameterCommand,
   SSMClient,
 } from '@aws-sdk/client-ssm';
-import type {
-  CloudFormationCustomResourceCreateEvent,
-  CloudFormationCustomResourceDeleteEvent,
-  CloudFormationCustomResourceUpdateEvent,
-  Context,
-} from 'aws-lambda';
 import { mockClient } from 'aws-sdk-client-mock';
-import axios from 'axios';
-import type { Mocked } from 'vitest';
 
-import { handler } from '../../src/functions/./prepare-account';
+import { handler } from '../../src/functions/prepare-account';
+import { context, createEvent, deleteEvent, updateEvent } from './fixtures';
 
 const organizationsClientMock = mockClient(OrganizationsClient);
 const ssmClientMock = mockClient(SSMClient);
 const kmsClientMock = mockClient(KMSClient);
 const existingKeyArn = 'arn:aws:kms:us-east-1:123456789012:key/existing';
+const properties = {
+  SIGNAL_URL: 'https://example.com',
+  CONTROL_TOWER_VERSION_PARAMETER: '/superwerker/controltower/version',
+  CONTROL_TOWER_REGIONS_PARAMETER: '/superwerker/controltower/regions',
+  CONTROL_TOWER_KMS_KEY_PARAMETER: '/superwerker/controltower/kms_key',
+  CONTROL_TOWER_SECURITY_OU_PARAMETER: '/superwerker/controltower/security_ou',
+  CONTROL_TOWER_SANDBOX_OU_PARAMETER: '/superwerker/controltower/sandbox_ou',
+  CONTROL_TOWER_BUCKET_RETENTION_LOGGING_PARAMETER: '/superwerker/controltower/bucket_retention_logging',
+  CONTROL_TOWER_BUCKET_RETENTION_ACCESS_LOGGING_PARAMETER: '/superwerker/controltower/bucket_retention_access_logging',
+};
 
-vi.mock('axios');
-const mockedAxios = axios as Mocked<typeof axios>;
+const fetchMock = vi.fn<typeof fetch>();
+
+beforeEach(() => {
+  fetchMock.mockReset();
+  fetchMock.mockResolvedValue(new Response(null, { status: 200 }));
+  vi.stubGlobal('fetch', fetchMock);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe('create organizations function', () => {
   beforeEach(() => {
     organizationsClientMock.reset();
     kmsClientMock.reset();
     ssmClientMock.on(GetParameterCommand).resolves({ Parameter: { Value: existingKeyArn } });
-    mockedAxios.put.mockImplementation(() => Promise.resolve({ data: {} }));
   });
 
   it('create organization', async () => {
@@ -49,20 +60,22 @@ describe('create organizations function', () => {
     });
     ssmClientMock.on(PutParameterCommand).resolves({});
 
-    const response = await handler(
-      {
-        RequestType: 'Create',
-        ResourceProperties: {
-          SIGNAL_URL: 'https://example.com',
-          ServiceToken: 'arn:aws:lambda:us-east-1:123456789012:function:custom-resource-handler',
-        },
-      } as unknown as CloudFormationCustomResourceCreateEvent,
-      {} as Context,
-    );
+    const response = await handler(createEvent(properties), context);
 
     expect(response).toMatchObject({ PhysicalResourceId: 'org-id' });
 
     expect(organizationsClientMock).toHaveReceivedCommandWith(CreateOrganizationCommand, { FeatureSet: 'ALL' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith('https://example.com', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        Status: 'SUCCESS',
+        Reason: 'Organization creation completed',
+        UniqueId: 'doesthisreallyhavetobeunique',
+        Data: 'Organization creation completed',
+      }),
+    });
   });
 
   it('skip create organization ', async () => {
@@ -72,20 +85,19 @@ describe('create organizations function', () => {
 
     ssmClientMock.on(PutParameterCommand).resolves({});
 
-    const response = await handler(
-      {
-        RequestType: 'Create',
-        ResourceProperties: {
-          SIGNAL_URL: 'https://example.com',
-          ServiceToken: 'arn:aws:lambda:us-east-1:123456789012:function:custom-resource-handler',
-        },
-      } as unknown as CloudFormationCustomResourceCreateEvent,
-      {} as Context,
-    );
+    const response = await handler(createEvent(properties), context);
 
     expect(response).toMatchObject({ PhysicalResourceId: 'organisationalreadyexists' });
 
     expect(organizationsClientMock).toHaveReceivedCommandWith(CreateOrganizationCommand, { FeatureSet: 'ALL' });
+  });
+
+  it('throws when CreateOrganization returns no organization id', async () => {
+    organizationsClientMock.on(CreateOrganizationCommand).resolves({});
+
+    await expect(handler(createEvent(properties), context)).rejects.toThrow(
+      'Unexpected error while creating organization: Error: CreateOrganization returned no organization id',
+    );
   });
 
   it('throw on unexpected org error', async () => {
@@ -93,18 +105,9 @@ describe('create organizations function', () => {
       .on(CreateOrganizationCommand)
       .rejects(new AccountOwnerNotVerifiedException({ message: 'dummy message', $metadata: {} }));
 
-    await expect(
-      handler(
-        {
-          RequestType: 'Create',
-          ResourceProperties: {
-            SIGNAL_URL: 'https://example.com',
-            ServiceToken: 'arn:aws:lambda:us-east-1:123456789012:function:custom-resource-handler',
-          },
-        } as unknown as CloudFormationCustomResourceCreateEvent,
-        {} as Context,
-      ),
-    ).rejects.toThrow('Unexpected error while creating organization: AccountOwnerNotVerifiedException: dummy message');
+    await expect(handler(createEvent(properties), context)).rejects.toThrow(
+      'Unexpected error while creating organization: AccountOwnerNotVerifiedException: dummy message',
+    );
   });
 
   it('ignore ssm already existing', async () => {
@@ -115,16 +118,7 @@ describe('create organizations function', () => {
     });
     ssmClientMock.on(PutParameterCommand).rejects(new ParameterAlreadyExists({ message: 'dummy message', $metadata: {} }));
 
-    const response = await handler(
-      {
-        RequestType: 'Create',
-        ResourceProperties: {
-          SIGNAL_URL: 'https://example.com',
-          ServiceToken: 'arn:aws:lambda:us-east-1:123456789012:function:custom-resource-handler',
-        },
-      } as unknown as CloudFormationCustomResourceCreateEvent,
-      {} as Context,
-    );
+    const response = await handler(createEvent(properties), context);
 
     expect(response).toMatchObject({ PhysicalResourceId: 'org-id' });
 
@@ -140,24 +134,16 @@ describe('create organizations function', () => {
 
     ssmClientMock.on(PutParameterCommand).rejects(new ParameterLimitExceeded({ message: 'dummy message', $metadata: {} }));
 
-    await expect(
-      handler(
-        {
-          RequestType: 'Create',
-          ResourceProperties: {
-            SIGNAL_URL: 'https://example.com',
-            SECURITY_OU_SSM_PARAMETER: 'Security',
-            SANDBOX_OU_SSM_PARAMETER: 'Sandbox',
-            ServiceToken: 'arn:aws:lambda:us-east-1:123456789012:function:custom-resource-handler',
-          },
-        } as unknown as CloudFormationCustomResourceCreateEvent,
-        {} as Context,
-      ),
-    ).rejects.toThrow('Unexpected error while creating SSM Parameter: ParameterLimitExceeded: dummy message');
+    await expect(handler(createEvent(properties), context)).rejects.toThrow(
+      'Unexpected error while creating SSM Parameter: ParameterLimitExceeded: dummy message',
+    );
   });
 
-  it('Return response when cloudformation wait condition signal request fails', async () => {
-    mockedAxios.put.mockImplementation(() => Promise.reject(403));
+  it.each([
+    ['responds with a non-2xx status', () => fetchMock.mockResolvedValue(new Response(null, { status: 403 }))],
+    ['rejects', () => fetchMock.mockRejectedValue(new TypeError('fetch failed'))],
+  ])('Return response when cloudformation wait condition signal request %s', async (_case, failSignal) => {
+    failSignal();
 
     organizationsClientMock.on(CreateOrganizationCommand).resolves({
       Organization: {
@@ -167,23 +153,13 @@ describe('create organizations function', () => {
 
     ssmClientMock.on(PutParameterCommand).rejects(new ParameterAlreadyExists({ message: 'dummy message', $metadata: {} }));
 
-    const response = await handler(
-      {
-        RequestType: 'Update',
-        ResourceProperties: {
-          SIGNAL_URL: 'https://example.com',
-          SECURITY_OU_SSM_PARAMETER: 'Security',
-          SANDBOX_OU_SSM_PARAMETER: 'Sandbox',
-          ServiceToken: 'arn:aws:lambda:us-east-1:123456789012:function:custom-resource-handler',
-        },
-      } as unknown as CloudFormationCustomResourceUpdateEvent,
-      {} as Context,
-    );
+    const response = await handler(updateEvent(properties), context);
 
     expect(response).toMatchObject({ PhysicalResourceId: 'org-id' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it('Custom Resource Update', async () => {
+  it('throws on unexpected ssm error during Update', async () => {
     organizationsClientMock.on(CreateOrganizationCommand).resolves({
       Organization: {
         Id: 'org-id',
@@ -192,35 +168,32 @@ describe('create organizations function', () => {
 
     ssmClientMock.on(PutParameterCommand).rejects(new ParameterLimitExceeded({ message: 'dummy message', $metadata: {} }));
 
-    await expect(
-      handler(
-        {
-          RequestType: 'Update',
-          ResourceProperties: {
-            SIGNAL_URL: 'https://example.com',
-            SECURITY_OU_SSM_PARAMETER: 'Security',
-            SANDBOX_OU_SSM_PARAMETER: 'Sandbox',
-            ServiceToken: 'arn:aws:lambda:us-east-1:123456789012:function:custom-resource-handler',
-          },
-        } as unknown as CloudFormationCustomResourceUpdateEvent,
-        {} as Context,
-      ),
-    ).rejects.toThrow('Unexpected error while creating SSM Parameter: ParameterLimitExceeded: dummy message');
+    await expect(handler(updateEvent(properties), context)).rejects.toThrow(
+      'Unexpected error while creating SSM Parameter: ParameterLimitExceeded: dummy message',
+    );
+  });
+
+  it.each([
+    ['no signal url', { ...properties, SIGNAL_URL: undefined }, 'SIGNAL_URL'],
+    ['an empty kms key parameter name', { ...properties, CONTROL_TOWER_KMS_KEY_PARAMETER: '' }, 'CONTROL_TOWER_KMS_KEY_PARAMETER'],
+  ])('rejects a Create event with %s before creating the organization', async (_case, invalidProperties, invalidProperty) => {
+    const result = handler(createEvent(invalidProperties, { logicalResourceId: 'PrepareAccount' }), context);
+
+    await expect(result).rejects.toThrow('Invalid ResourceProperties for PrepareAccount');
+    await expect(result).rejects.toThrow(`at ${invalidProperty}`);
+    expect(organizationsClientMock).not.toHaveReceivedCommand(CreateOrganizationCommand);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('Custom Resource Delete without resource properties', async () => {
+    const result = await handler(deleteEvent(), context);
+
+    expect(organizationsClientMock).not.toHaveReceivedCommand(CreateOrganizationCommand);
+    expect(result).toEqual({});
   });
 
   it('Custom Resource Delete', async () => {
-    const result = await handler(
-      {
-        RequestType: 'Delete',
-        ResourceProperties: {
-          SIGNAL_URL: 'https://example.com',
-          SECURITY_OU_SSM_PARAMETER: 'Security',
-          SANDBOX_OU_SSM_PARAMETER: 'Sandbox',
-          ServiceToken: 'arn:aws:lambda:us-east-1:123456789012:function:custom-resource-handler',
-        },
-      } as unknown as CloudFormationCustomResourceDeleteEvent,
-      {} as Context,
-    );
+    const result = await handler(deleteEvent(properties), context);
 
     expect(organizationsClientMock).not.toHaveReceivedCommand(CreateOrganizationCommand);
 
@@ -229,14 +202,7 @@ describe('create organizations function', () => {
 });
 
 describe('control tower kms key', () => {
-  const event = {
-    RequestType: 'Create',
-    ResourceProperties: {
-      SIGNAL_URL: 'https://example.com',
-      CONTROL_TOWER_KMS_KEY_PARAMETER: '/superwerker/controltower/kms_key',
-      ServiceToken: 'arn:aws:lambda:us-east-1:123456789012:function:custom-resource-handler',
-    },
-  } as unknown as CloudFormationCustomResourceCreateEvent;
+  const event = createEvent(properties);
 
   beforeEach(() => {
     organizationsClientMock.reset();
@@ -244,13 +210,12 @@ describe('control tower kms key', () => {
     ssmClientMock.reset();
     organizationsClientMock.on(CreateOrganizationCommand).resolves({ Organization: { Id: 'org-id' } });
     ssmClientMock.on(PutParameterCommand).resolves({});
-    mockedAxios.put.mockImplementation(() => Promise.resolve({ data: {} }));
   });
 
   it('keeps the key from the existing parameter', async () => {
     ssmClientMock.on(GetParameterCommand).resolves({ Parameter: { Value: existingKeyArn } });
 
-    await handler(event, {} as Context);
+    await handler(event, context);
 
     expect(kmsClientMock).not.toHaveReceivedCommand(CreateKeyCommand);
     expect(ssmClientMock).toHaveReceivedCommandWith(PutParameterCommand, {
@@ -265,7 +230,7 @@ describe('control tower kms key', () => {
     kmsClientMock.on(CreateKeyCommand).resolves({ KeyMetadata: { KeyId: 'new', Arn: newKeyArn } });
     kmsClientMock.on(EnableKeyRotationCommand).resolves({});
 
-    await handler(event, {} as Context);
+    await handler(event, context);
 
     expect(kmsClientMock).toHaveReceivedCommand(CreateKeyCommand);
     expect(kmsClientMock).toHaveReceivedCommandWith(EnableKeyRotationCommand, { KeyId: 'new' });
@@ -273,7 +238,11 @@ describe('control tower kms key', () => {
       Name: '/superwerker/controltower/kms_key',
       Value: newKeyArn,
     });
-    const policy = JSON.parse(kmsClientMock.commandCalls(CreateKeyCommand)[0].args[0].input.Policy as string);
+    const policyDocument = kmsClientMock.commandCalls(CreateKeyCommand)[0].args[0].input.Policy;
+    if (typeof policyDocument !== 'string') {
+      throw new Error('CreateKey was sent without a policy');
+    }
+    const policy = JSON.parse(policyDocument);
     expect(policy.Statement).toHaveLength(3);
     expect(policy.Statement[0].Principal.AWS).toBe('arn:aws:iam::123456789012:root');
   });

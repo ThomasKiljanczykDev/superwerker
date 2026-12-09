@@ -3,7 +3,7 @@ import * as path from 'path';
 
 import retry from 'async-retry';
 
-import { classifyError } from './retry-classifier';
+import { classifyError, processOutput } from './retry-classifier';
 
 // 5 retries with a 15s cap bound the total backoff to about 30s.
 const retries = 5;
@@ -34,10 +34,10 @@ const main = async () => {
           console.log(output.toString());
         } catch (e) {
           const { errorClass, retryable, reason } = classifyError(e);
-          const stderr = (e as { stderr?: Buffer }).stderr?.toString().trim();
+          const stderr = processOutput(e, 'stderr')?.trim();
           console.error(`Attempt ${attempt} failed [${errorClass}: ${reason}]${stderr ? `\n${stderr}` : ''}`);
           if (!retryable) {
-            bail(e as Error);
+            bail(e instanceof Error ? e : new Error(String(e)));
             return;
           }
           throw e;

@@ -31,7 +31,8 @@ class SuperwerkerBootstrapProvider extends Construct {
   public static getOrCreate(scope: Construct) {
     const stack = Stack.of(scope);
     const id = 'superwerker.superwerker-bootstrap-provider';
-    const x = (stack.node.tryFindChild(id) as SuperwerkerBootstrapProvider) || new SuperwerkerBootstrapProvider(stack, id);
+    const existing = stack.node.tryFindChild(id);
+    const x = existing instanceof SuperwerkerBootstrapProvider ? existing : new SuperwerkerBootstrapProvider(stack, id);
     return x.provider.serviceToken;
   }
 
