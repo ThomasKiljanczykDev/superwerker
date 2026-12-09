@@ -38,7 +38,7 @@ const Properties = z.object({
 });
 
 export async function handler(event: CdkCustomResourceEvent, _context: Context): Promise<CdkCustomResourceResponse> {
-  console.log(event);
+  console.log({ RequestType: event.RequestType, LogicalResourceId: event.LogicalResourceId, RequestId: event.RequestId });
 
   switch (event.RequestType) {
     case 'Create':
@@ -127,7 +127,7 @@ export async function handler(event: CdkCustomResourceEvent, _context: Context):
       );
 
       // signal cloudformation stack that control tower setup is complete
-      console.log('Signaling cloudformation stack', cfnSignal);
+      console.log('Signaling cloudformation stack');
       await signalWaitCondition(cfnSignal);
 
       return { PhysicalResourceId: physicalResourceId };
@@ -154,7 +154,7 @@ export async function signalWaitCondition(signalUrl: string): Promise<void> {
       throw new Error(`Request failed with status code ${response.status}`);
     }
   } catch (error) {
-    console.log('Error when sending cloudformation signal', error);
+    console.log('Error when sending cloudformation signal', error instanceof Error ? error.message : 'unknown error');
   }
 }
 

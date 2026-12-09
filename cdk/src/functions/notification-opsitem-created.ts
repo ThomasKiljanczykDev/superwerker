@@ -20,14 +20,10 @@ export async function handler(event: EventBridgeEvent<'AWS API Call via CloudTra
   const topicARN = process.env.TOPIC_ARN;
 
   console.log({
-    event,
-    requestParameters,
-    responseElements,
     level: 'info',
     msg: 'Publishing new ops item event from CloudTrail to SNS',
-    desc,
-    title,
-    url,
+    eventId: event.id,
+    opsItemId: id,
   });
 
   const messageTitle = `New OpsItem: ${title}`;
