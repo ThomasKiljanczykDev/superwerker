@@ -21,11 +21,11 @@ export async function handler(event: CdkCustomResourceEvent, _context: Context):
       );
       const verifyDomainResponse = await SES.send(new VerifyDomainIdentityCommand({ Domain: domain }));
       const verificationToken = verifyDomainResponse.VerificationToken;
-      console.log(`${event.RequestType}: Got verification token '${verificationToken}' for domain '${domain}'`);
+      console.log(`${event.RequestType}: Got verification token for domain '${domain}'`);
 
       const verifyDomainDkimResponse = await SES.send(new VerifyDomainDkimCommand({ Domain: domain }));
       const dkimTokens = verifyDomainDkimResponse.DkimTokens;
-      console.log(`${event.RequestType}: Got DKIM tokens '${dkimTokens}' for domain '${domain}'`);
+      console.log(`${event.RequestType}: Got ${dkimTokens?.length ?? 0} DKIM tokens for domain '${domain}'`);
 
       return {
         PhysicalResourceId: physicalResourceId,

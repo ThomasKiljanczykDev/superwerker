@@ -9,7 +9,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "synth": "cdk synth",
+    "synth": "cdk synth --version-reporting false",
     "cdk": "cdk"
   },
   "devDependencies": {

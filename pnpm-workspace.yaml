@@ -5,6 +5,7 @@ packages:
 catalog:
   '@tsconfig/node26': ^26.0.2
   '@types/node': ^26.6.11
+  '@vitest/coverage-v8': ^5.1.2
   aws-cdk: ^2.1149.0
   aws-cdk-lib: ^2.278.0
   constructs: ^10.8.1
