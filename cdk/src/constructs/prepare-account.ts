@@ -63,7 +63,7 @@ class PrepareAccountProvider extends Construct {
       logGroup: functionLogGroup(this, 'prepare-account-provider-logs'),
       onEventHandler: new lambda.NodejsFunction(this, 'prepare-account-on-event', {
         entry: path.join(import.meta.dirname, '..', 'functions', 'prepare-account.ts'),
-        runtime: Runtime.NODEJS_24_X,
+        runtime: Runtime.NODEJS_26_X,
         logGroup: functionLogGroup(this, 'prepare-account-on-event-logs'),
         timeout: Duration.seconds(60),
         initialPolicy: [

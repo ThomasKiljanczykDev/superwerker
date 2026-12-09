@@ -50,7 +50,7 @@ class ServiceControlPolicyRootProvider extends Construct {
     super(scope, id);
     const scpRootFn = new NodejsFunction(this, 'service-control-policy-root-on-event', {
       entry: path.join(import.meta.dirname, '..', 'functions', 'service-control-policies-root.ts'),
-      runtime: Runtime.NODEJS_24_X,
+      runtime: Runtime.NODEJS_26_X,
       logGroup: functionLogGroup(this, 'service-control-policy-root-on-event-logs'),
       initialPolicy: [
         new PolicyStatement({

@@ -6,7 +6,8 @@ import { SuperwerkerStack } from '../src/stacks/superwerker';
 
 // Covers CDK-managed lambdas (provider framework, log retention) too, so a runtime only changes
 // here deliberately - including when it changes because aws-cdk-lib was upgraded.
-const EXPECTED_RUNTIMES = ['nodejs24.x', 'python3.14'];
+// nodejs24.x: provider framework functions, whose runtime comes from aws-cdk-lib's determineLatestNodeRuntime.
+const EXPECTED_RUNTIMES = ['nodejs24.x', 'nodejs26.x', 'python3.14'];
 
 // Masked: asset hashes vary by machine.
 const stabilize = (template: object): object => JSON.parse(JSON.stringify(template).replace(/[a-f0-9]{64}/g, 'ASSET_HASH'));
