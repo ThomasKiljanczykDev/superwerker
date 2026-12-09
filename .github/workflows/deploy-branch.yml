@@ -17,6 +17,7 @@ permissions:
 
 jobs:
   deploy:
+    if: github.repository == 'superwerker/superwerker'
     runs-on: ubuntu-latest
 
     steps:
