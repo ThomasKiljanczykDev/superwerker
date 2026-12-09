@@ -1,6 +1,6 @@
 import { randomUUID } from 'crypto';
 
-import { CdkCustomResourceEvent, CdkCustomResourceResponse, Context } from 'aws-lambda';
+import type { CdkCustomResourceEvent, CdkCustomResourceResponse, Context } from 'aws-lambda';
 
 export const PROP_DOMAIN = 'Domain';
 export const PROP_NAME = 'Name';

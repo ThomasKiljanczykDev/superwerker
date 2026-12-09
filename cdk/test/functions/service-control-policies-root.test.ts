@@ -8,7 +8,7 @@ import {
   OrganizationsClient,
   UpdatePolicyCommand,
 } from '@aws-sdk/client-organizations';
-import { CloudFormationCustomResourceCreateEvent, Context } from 'aws-lambda';
+import type { CloudFormationCustomResourceCreateEvent, Context } from 'aws-lambda';
 import { mockClient } from 'aws-sdk-client-mock';
 
 import { handler } from '../../src/functions/service-control-policies-root';

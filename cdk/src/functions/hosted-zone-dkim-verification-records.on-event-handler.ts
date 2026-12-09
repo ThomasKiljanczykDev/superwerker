@@ -1,5 +1,5 @@
 import { SESClient, VerifyDomainDkimCommand, VerifyDomainIdentityCommand } from '@aws-sdk/client-ses';
-import { CdkCustomResourceEvent, CdkCustomResourceResponse, CloudFormationCustomResourceUpdateEvent, Context } from 'aws-lambda';
+import type { CdkCustomResourceEvent, CdkCustomResourceResponse, CloudFormationCustomResourceUpdateEvent, Context } from 'aws-lambda';
 
 export const PROP_DOMAIN = 'Domain';
 export const ATTR_VERIFICATION_TOKEN = 'VerificationToken';

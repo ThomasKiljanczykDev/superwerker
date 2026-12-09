@@ -1,4 +1,4 @@
-import { CloudFormationCustomResourceCreateEvent, CloudFormationCustomResourceDeleteEvent, Context } from 'aws-lambda';
+import type { CloudFormationCustomResourceCreateEvent, CloudFormationCustomResourceDeleteEvent, Context } from 'aws-lambda';
 
 import { generateEmail, handler } from '../../src/functions/generate-mail-address';
 

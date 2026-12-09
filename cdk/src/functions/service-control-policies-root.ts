@@ -9,7 +9,7 @@ import {
   PolicyType,
   UpdatePolicyCommand,
 } from '@aws-sdk/client-organizations';
-import { CdkCustomResourceEvent, CdkCustomResourceResponse, Context } from 'aws-lambda';
+import type { CdkCustomResourceEvent, CdkCustomResourceResponse, Context } from 'aws-lambda';
 
 import { throttlingBackOff } from './utils/throttle';
 
