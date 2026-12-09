@@ -82,6 +82,15 @@ jobs:
           cache-dependency-path: pnpm-lock.yaml
       - name: install dependencies
         run: pnpm install --frozen-lockfile
+      # Exact key only, no restore-keys: the eslint cache is per file, and the type-aware rules
+      # (no-floating-promises, return-await) and import-x resolution read other files, so results
+      # restored for unchanged files after another file changed could be stale. The cache therefore
+      # only serves re-runs of the same inputs.
+      - name: restore eslint cache
+        uses: actions/cache@v6
+        with:
+          path: .cache/eslint/
+          key: eslint-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('eslint.config.mjs') }}-${{ hashFiles('**/*.ts', '**/tsconfig.json', '**/package.json', '!**/node_modules/**', '!**/cdk.out/**') }}
       - name: eslint and prettier
         run: pnpm lint:check
       - name: typecheck

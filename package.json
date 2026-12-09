@@ -8,8 +8,8 @@
   },
   "scripts": {
     "prepare": "husky",
-    "lint": "eslint . --fix",
-    "lint:check": "eslint . && prettier --check \"**/*.{ts,mjs,js,cjs,json,yml,yaml}\"",
+    "lint": "eslint --cache --cache-strategy content --cache-location .cache/eslint/ --fix .",
+    "lint:check": "eslint --cache --cache-strategy content --cache-location .cache/eslint/ . && prettier --check \"**/*.{ts,mjs,js,cjs,json,yml,yaml}\"",
     "format": "prettier --write \"**/*.{ts,mjs,js,cjs,json,yml,yaml}\"",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",

@@ -8,6 +8,8 @@
     // Under noEmit, still makes tsc report declaration emit errors.
     "declaration": true,
     "noEmit": true,
+    "incremental": true,
+    "tsBuildInfoFile": ".cache/tsc.tsbuildinfo",
     // Defaulted by TypeScript 6, but esbuild only emits "use strict" in the CJS Lambda bundles when it is set here.
     "strict": true,
     "noFallthroughCasesInSwitch": true,

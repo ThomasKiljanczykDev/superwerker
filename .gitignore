@@ -6,3 +6,5 @@ tmp
 *.pyc
 .idea/
 node_modules/
+# tsc build info and the eslint cache, at the root and in each package.
+.cache/

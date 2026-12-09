@@ -5,6 +5,8 @@
     "module": "esnext",
     "moduleResolution": "bundler",
     "noEmit": true,
+    "incremental": true,
+    "tsBuildInfoFile": ".cache/tsc.tsbuildinfo",
     "noImplicitReturns": true,
     // vitest runs with globals: true, so describe/it/expect need declaring.
     "types": ["node", "vitest/globals"]
