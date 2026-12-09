@@ -8,6 +8,7 @@ import { NotificationsStack } from './notifications';
 import { PrepareStack } from './prepare';
 import { RootmailStack } from './rootmail';
 import { ServiceControlPoliciesStack } from './service-control-policies';
+import { SsmDocumentPublicSharingStack } from './ssm-document-public-sharing';
 
 export interface SuperwerkerStackProps extends StackProps {
   readonly version?: string;
@@ -139,5 +140,12 @@ export class SuperwerkerStack extends Stack {
     serviceControlPoliciesStack.addDependency(controlTowerStack);
     (serviceControlPoliciesStack.node.defaultChild as CfnStack).overrideLogicalId('ServiceControlPolicies');
     (serviceControlPoliciesStack.node.defaultChild as CfnStack).cfnOptions.condition = serviceControlPoliciesCondition;
+
+    // SsmDocumentPublicSharing
+    const ssmDocumentPublicSharingStack = new SsmDocumentPublicSharingStack(this, 'SsmDocumentPublicSharing', {
+      description: 'Blocks public sharing of SSM documents in all accounts and governed regions.',
+    });
+    ssmDocumentPublicSharingStack.addDependency(controlTowerStack);
+    (ssmDocumentPublicSharingStack.node.defaultChild as CfnStack).overrideLogicalId('SsmDocumentPublicSharing');
   }
 }

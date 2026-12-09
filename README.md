@@ -10,6 +10,7 @@ What is trimmed or changed compared to upstream:
 - GuardDuty, Security Hub and Backup are removed, including the `IncludeGuardDuty`, `IncludeSecurityHub` and `IncludeBackup` parameters. A stack update from an older template must not pass these parameters.
 - The service control policy only contains `PreventLeavingOrganization`. The Security Hub and Backup protection statements are gone.
 - The Prepare stack no longer creates a KMS key for Control Tower. A fresh install creates one on demand when `/superwerker/controltower/kms_key` is not set yet.
+- Public sharing of SSM documents is blocked in every account and governed region, including accounts created later (Security Hub SSM.7). Removing superwerker leaves the setting in place.
 - Toolchain: pnpm instead of yarn, Node.js 26 and Python 3.14 Lambda runtimes (CDK provider framework functions keep aws-cdk-lib's default Node.js runtime), vitest.
 - The S3 bucket for Lambda code and nested templates is configurable at synth time (`SUPERWERKER_ASSET_BUCKET` or `-c assetBucketName=...`, default is upstream's `superwerker-resources-${AWS::Region}`, which this fork does not publish to).
 - Releases are made by the fork's own workflow, not upstream's.
@@ -74,6 +75,7 @@ Superwerker configures the following AWS services and features in a fully automa
 3. [Service control policies](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html) to protect the infrastructure from intentional or unintentional mistakes
 4. [AWS Systems Manager](https://aws.amazon.com/systems-manager) OpsCenter/Items notification aggregation and incident response handling
 5. Secure mailboxes and service catalogue aliases for all root accounts
+6. [Block public sharing of SSM documents](https://docs.aws.amazon.com/securityhub/latest/userguide/ssm-controls.html#ssm-7) (Security Hub SSM.7) in all accounts and governed regions
 
 ### Say what again? (the non-technical what's included)
 

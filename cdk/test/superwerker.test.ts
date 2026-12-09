@@ -41,6 +41,7 @@ describe('nested stacks', () => {
     ['Budget', { Condition: 'IncludeBudget' }],
     ['Notifications', { Condition: 'IncludeNotifications', DependsOn: ['RootMail'], Parameters: ['NotificationsMail'] }],
     ['ServiceControlPolicies', { Condition: 'IncludeServiceControlPolicies', DependsOn: ['ControlTower'] }],
+    ['SsmDocumentPublicSharing', { DependsOn: ['ControlTower'] }],
   ])('%s', (logicalId, expected: { Condition?: string; DependsOn?: string[]; Parameters?: string[] }) => {
     const resource = resources[logicalId];
     expect(resource?.Type).toBe('AWS::CloudFormation::Stack');
@@ -51,7 +52,7 @@ describe('nested stacks', () => {
 
   test('no other nested stacks', () => {
     expect(Object.keys(template.findResources('AWS::CloudFormation::Stack')).sort()).toEqual(
-      ['Budget', 'ControlTower', 'Notifications', 'Prepare', 'RootMail', 'ServiceControlPolicies'].sort(),
+      ['Budget', 'ControlTower', 'Notifications', 'Prepare', 'RootMail', 'ServiceControlPolicies', 'SsmDocumentPublicSharing'].sort(),
     );
   });
 });
