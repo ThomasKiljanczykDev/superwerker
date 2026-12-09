@@ -62,15 +62,13 @@ jobs:
 
       - name: Set up pnpm
         uses: pnpm/action-setup@v6
-        with:
-          package_json_file: cdk/package.json
 
       - name: Set up node
         uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
-          cache-dependency-path: cdk/pnpm-lock.yaml
+          cache-dependency-path: pnpm-lock.yaml
 
       - name: Set up uv
         uses: astral-sh/setup-uv@v10.4.2
@@ -80,7 +78,6 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-        working-directory: cdk
 
       - name: Test
         run: |

@@ -10,7 +10,8 @@ updates:
         patterns:
           - '*'
   - package-ecosystem: 'npm'
-    directory: '/cdk'
+    # pnpm workspace: covers every package in pnpm-workspace.yaml and the catalog.
+    directory: '/'
     schedule:
       interval: 'weekly'
     groups:
@@ -35,19 +36,4 @@ updates:
       # typescript-eslint peers typescript <6.1.0.
       - dependency-name: 'typescript'
         versions: ['>=6.1']
-    open-pull-requests-limit: 5
-  - package-ecosystem: 'npm'
-    directory: '/cleanup/close-org-accounts-cdk'
-    schedule:
-      interval: 'weekly'
-    groups:
-      cdk:
-        patterns:
-          - 'aws-cdk'
-          - 'aws-cdk-lib'
-      development:
-        dependency-type: 'development'
-        update-types:
-          - 'minor'
-          - 'patch'
     open-pull-requests-limit: 5
