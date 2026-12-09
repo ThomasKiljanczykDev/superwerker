@@ -9,6 +9,7 @@ permissions:
 
 jobs:
   build:
+    if: github.repository == 'superwerker/superwerker'
     runs-on: ubuntu-latest
 
     steps:
