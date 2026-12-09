@@ -68,5 +68,19 @@ jobs:
       - name: run tests
         run: pnpm test
         working-directory: cdk
+      - name: set up python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+      # Release-time failure otherwise: cdk-assets must understand the cloud assembly schema that aws-cdk-lib writes.
+      - name: synth and read asset manifest
+        run: |
+          pnpm synth
+          pnpm verify-assets
+        working-directory: cdk
+        env:
+          SUPERWERKER_VERSION: 0.0.0-ci
+          SUPERWERKER_ASSET_BUCKET: ci-placeholder-bucket
+          AWS_DEFAULT_REGION: us-east-1
 
 

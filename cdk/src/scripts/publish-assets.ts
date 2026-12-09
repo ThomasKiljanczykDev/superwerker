@@ -1,7 +1,9 @@
-import { execSync } from 'child_process';
+import { execFileSync } from 'child_process';
 import * as path from 'path';
 
 import retry from 'async-retry';
+
+import { classifyError } from './retry-classifier';
 
 // run scripts/superwerker-regions.sh for updating list of regions
 const REGIONS = [
@@ -26,7 +28,8 @@ const REGIONS = [
 
 const REGIONS_DEV = ['eu-central-1'];
 
-const retries = 20;
+// 5 retries with a 15s cap bound the total backoff to about 30s.
+const retries = 5;
 
 // Comma separated override, e.g. a single region when the asset bucket name has no region placeholder.
 const regionsOverride = process.env.SUPERWERKER_ASSET_REGIONS?.split(',')
@@ -39,19 +42,33 @@ const regions = regionsOverride?.length ? regionsOverride : process.env.NODE_ENV
 const main = async () => {
   const assetManifestPath = path.resolve(import.meta.dirname, '..', '..', 'cdk.out', 'SuperwerkerStack.assets.json');
   for (const region of regions) {
-    const command = `AWS_REGION=${region} pnpm exec cdk-assets publish -p ${assetManifestPath}`;
-    console.log(command);
+    console.log(`cdk-assets publish -p ${assetManifestPath} (region ${region})`);
     await retry(
-      async (_, attempt) => {
-        console.log(`Attempt ${attempt} of ${retries} in region ${region}`);
-        const execResult = await execSync(command);
-        console.log(execResult.toString());
+      async (bail, attempt) => {
+        console.log(`Attempt ${attempt} of ${retries + 1} in region ${region}`);
+        try {
+          const output = execFileSync('pnpm', ['exec', 'cdk-assets', 'publish', '-p', assetManifestPath], {
+            env: { ...process.env, AWS_REGION: region },
+            stdio: ['ignore', 'pipe', 'pipe'],
+            timeout: 10 * 60 * 1000,
+          });
+          console.log(output.toString());
+        } catch (e) {
+          const { errorClass, retryable, reason } = classifyError(e);
+          const stderr = (e as { stderr?: Buffer }).stderr?.toString().trim();
+          console.error(`Attempt ${attempt} failed [${errorClass}: ${reason}]${stderr ? `\n${stderr}` : ''}`);
+          if (!retryable) {
+            bail(e as Error);
+            return;
+          }
+          throw e;
+        }
       },
       {
         retries: retries,
         factor: 2,
         minTimeout: 1000,
-        maxTimeout: 30000,
+        maxTimeout: 15000,
       },
     );
   }
@@ -61,5 +78,6 @@ const main = async () => {
 (async () => {
   await main();
 })().catch((e) => {
-  console.log(e);
+  console.error(e);
+  process.exitCode = 1;
 });
