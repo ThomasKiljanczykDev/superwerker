@@ -17,7 +17,7 @@ import { ArnPrincipal } from 'aws-cdk-lib/aws-iam';
 import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
 import { Construct } from 'constructs';
 
-import { bundlingRoot } from '../constructs/bundling-root';
+import { nodejsBundling } from '../constructs/bundling';
 import { defaultCfnResource } from '../constructs/cfn';
 import { functionLogGroup } from '../constructs/function-log-group';
 
@@ -38,7 +38,7 @@ export class NotificationsStack extends NestedStack {
 
     // NotificationOpsItemCreated
     const notificationOpsItemCreatedFn = new NodejsFunction(this, 'NotificationOpsItemCreated', {
-      ...bundlingRoot,
+      ...nodejsBundling,
       entry: path.join(import.meta.dirname, '..', 'functions', 'notification-opsitem-created.ts'),
       handler: 'handler',
       runtime: lambda.Runtime.NODEJS_26_X,

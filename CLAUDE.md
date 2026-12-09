@@ -84,8 +84,8 @@ If a change is intended, pass `--allow <LogicalId>` for each resource and list e
 - Keep the logical IDs of deployed resources. A new logical ID makes CloudFormation replace the resource.
   Construct IDs and construct paths feed the logical IDs.
 - Keep the Lambda bundles byte-identical when only tooling changes.
-  `cdk/src/constructs/bundling-root.ts` (`projectRoot` of every `NodejsFunction`) and `virtualStoreDir`
-  in `pnpm-workspace.yaml` fix the paths esbuild writes into the bundles. Changing either changes every asset hash.
+  Spread `nodejsBundling` from `cdk/src/constructs/bundling.ts` (minified, no source maps) into every `NodejsFunction`.
+  Changing it, the workspace layout, or a bundled dependency changes the asset hashes.
 - Keep `"strict": true` in `cdk/tsconfig.json`. esbuild reads it to emit `"use strict"` in the Lambda bundles.
 - Set the runtime of every Lambda function explicitly: `Runtime.NODEJS_26_X`, Python 3.14 in the cleanup app
   and in `rootmail-ses-receive-stackset.yaml`.

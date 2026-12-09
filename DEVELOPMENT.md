@@ -43,7 +43,7 @@ pnpm lint:cfn        # cfn-lint on cdk.out via uvx, configured in cdk/.cfnlintrc
 
 The cfn-lint version is pinned in the `lint:cfn` script. Each ignored rule in `cdk/.cfnlintrc` carries its reason.
 
-Lambda asset hashes depend on the paths esbuild writes into the bundles. `cdk/src/constructs/bundling-root.ts` and `virtualStoreDir` in `pnpm-workspace.yaml` keep those paths relative to `cdk/`; changing either changes every asset hash.
+Lambda asset hashes are taken from the bundles. `cdk/src/constructs/bundling.ts` holds the esbuild options of every `NodejsFunction`; changing it, a bundled dependency, or the workspace layout changes the asset hashes.
 
 ## Release
 
