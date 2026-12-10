@@ -86,15 +86,6 @@ export class ControlTowerStack extends NestedStack {
     defaultCfnResource(controlTowerCloudTrailRole).overrideLogicalId('AWSControlTowerCloudTrailRole');
     controlTowerCloudTrailRole.applyRemovalPolicy(RemovalPolicy.DESTROY);
 
-    const controlTowerConfigAggregatorRole = new iam.Role(this, 'AWSControlTowerConfigAggregatorRoleForOrganizations', {
-      roleName: 'AWSControlTowerConfigAggregatorRoleForOrganizations',
-      assumedBy: new iam.ServicePrincipal('config.amazonaws.com'),
-      path: '/service-role/',
-      managedPolicies: [iam.ManagedPolicy.fromAwsManagedPolicyName('service-role/AWSConfigRoleForOrganizations')],
-    });
-    defaultCfnResource(controlTowerConfigAggregatorRole).overrideLogicalId('AWSControlTowerConfigAggregatorRoleForOrganizations');
-    controlTowerConfigAggregatorRole.applyRemovalPolicy(RemovalPolicy.DESTROY);
-
     const controlTowerStackSetRole = new iam.Role(this, 'AWSControlTowerStackSetRole', {
       roleName: 'AWSControlTowerStackSetRole',
       assumedBy: new iam.ServicePrincipal('cloudformation.amazonaws.com'),
@@ -201,7 +192,6 @@ export class ControlTowerStack extends NestedStack {
       controlTowerAdminRole,
       controlTowerStackSetRole,
       controlTowerCloudTrailRole,
-      controlTowerConfigAggregatorRole,
       logArchiveAccount,
       auditAccount,
       securityOuPlacement,
