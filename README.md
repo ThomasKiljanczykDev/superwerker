@@ -11,6 +11,7 @@ What is trimmed or changed compared to upstream:
 - The service control policy only contains `PreventLeavingOrganization`. The Security Hub and Backup protection statements are gone.
 - The Prepare stack no longer creates a KMS key for Control Tower. A fresh install creates one on demand when `/superwerker/controltower/kms_key` is not set yet.
 - Public sharing of SSM documents is blocked in every account and governed region, including accounts created later (Security Hub SSM.7). Removing superwerker leaves the setting in place.
+- Centralized root access is enabled for member accounts, and their root user credentials are deleted (Security Hub IAM.6 and IAM.9). `RemoveMemberRootCredentials` (default `Yes`) opts out of the deletion. Removing superwerker leaves both in place. See [docs/adrs/root-access.md](docs/adrs/root-access.md).
 - Toolchain: a pnpm workspace instead of yarn (see [DEVELOPMENT.md](DEVELOPMENT.md)), Node.js 26 and Python 3.14 Lambda runtimes (CDK provider framework functions keep aws-cdk-lib's default Node.js runtime), vitest.
 - The S3 bucket for Lambda code and nested templates is configurable at synth time (`SUPERWERKER_ASSET_BUCKET` or `-c assetBucketName=...`, default is upstream's `superwerker-resources-${AWS::Region}`, which this fork does not publish to).
 - Releases are made by the fork's own workflow, not upstream's.
@@ -63,6 +64,7 @@ Get the template URL as described in [Deploy from a GitHub Release into your own
 - `Domain` and `Subdomain`: used for RootMail, see [Technical FAQ](#technical-faq).
 - `NotificationsMail`: optional, enables the Notifications component.
 - `IncludeBudget`, `IncludeServiceControlPolicies`: `Yes` or `No`.
+- `RemoveMemberRootCredentials`: `Yes` (default) deletes the root user credentials of all member accounts, `No` keeps them. See [docs/adrs/root-access.md](docs/adrs/root-access.md).
 
 Upstream's [superwerker guide](https://superwerker.awsworkshop.io/installation.html) walks through the same stack creation and the steps after it, such as the DNS delegation for the subdomain. Its template links point to upstream releases; use this fork's template URL instead.
     
@@ -76,6 +78,7 @@ Superwerker configures the following AWS services and features in a fully automa
 4. [AWS Systems Manager](https://aws.amazon.com/systems-manager) OpsCenter/Items notification aggregation and incident response handling
 5. Secure mailboxes and service catalogue aliases for all root accounts
 6. [Block public sharing of SSM documents](https://docs.aws.amazon.com/securityhub/latest/userguide/ssm-controls.html#ssm-7) (Security Hub SSM.7) in all accounts and governed regions
+7. [Centralized root access](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_root-enable-root-access.html) for member accounts, with their root user credentials deleted (Security Hub IAM.6 and IAM.9)
 
 ### Say what again? (the non-technical what's included)
 
@@ -84,7 +87,7 @@ AWS provides all the building blocks. superwerker adds the wiring and `how to` s
 1. Manage multiple AWS accounts and perform access management
 2. Sign in to your AWS accounts with your existing login provider (usually your email infrastructure provider, e.g. Office 365 or Google Workspace)
 3. Security built-in:
-    1. Protect superuser (`root`) access to your AWS accounts
+    1. Protect superuser (`root`) access to your AWS accounts: member accounts have no root user credentials, privileged tasks run from the management account
 4. Cost control built-in: automatic budget alarms
 5. Low total cost of ownership: native and maintenance-free AWS service are used (no third-party tooling required)
 6. Notification centre: aggregates notifications from several services in a single place
@@ -117,11 +120,12 @@ superwerker uses the proven infrastructure-as-code service AWS CloudFormation fo
 
 ### Can I activate and deactivate the features of superwerker individually?
 
-Control Tower, RootMail and the account preparation are always installed. These features can be switched individually, which enables a gradual roll-out and facilitates installation into an existing AWS set-up:
+Control Tower, RootMail, the account preparation and centralized root access are always installed. These features can be switched individually, which enables a gradual roll-out and facilitates installation into an existing AWS set-up:
 
 - Budget: `IncludeBudget` (`Yes`/`No`)
 - Service control policies: `IncludeServiceControlPolicies` (`Yes`/`No`)
 - Notifications: enabled when `NotificationsMail` is set, disabled when it is empty
+- Deletion of member account root user credentials: `RemoveMemberRootCredentials` (`Yes`/`No`)
 
 ### How do I receive updates?
 
@@ -173,7 +177,7 @@ You must have the possibility to add an `NS` entry for `aws.example.com` in your
 
 ### What kind of Notifications are sent to the NotificationMail?
 
-At the moment, those are notifications about new OpsItems. Those OpsItems are created from the RootMail feature. So these notifications are about new created AWS accounts or requested password resets.
+At the moment, those are notifications about new OpsItems. Those OpsItems are created from the RootMail feature. So these notifications are about new created AWS accounts or requested password resets. Member accounts have no root password, so a password reset mail without a preceding "allow password recovery" task is a signal to investigate.
 
 ## Design decisions
 

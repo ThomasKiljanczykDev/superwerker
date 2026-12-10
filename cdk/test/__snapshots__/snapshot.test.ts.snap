@@ -6,10 +6,14 @@ exports[`lambda runtimes > inventory matches snapshot 1`] = `
   "SuperwerkerStack/ControlTower/superwerkersecurityouplacementprovidersecurityouplacementoneventF37D5704": "nodejs26.x",
   "SuperwerkerStack/ControlTower/superwerkersuperwerkerbootstrapproviderframeworkonEvent4FEA0504": "nodejs24.x",
   "SuperwerkerStack/ControlTower/superwerkersuperwerkerbootstrapprovidersuperwerkerbootstrapprovideronevent83FC5BFC": "nodejs26.x",
+  "SuperwerkerStack/MemberRootCredentialsRemoval/memberrootcredentialsremovaloneventAF7C11B3": "nodejs26.x",
+  "SuperwerkerStack/MemberRootCredentialsRemoval/memberrootcredentialsremovalproviderframeworkonEventC2BD3511": "nodejs24.x",
   "SuperwerkerStack/Notifications/NotificationDriftDetectedB49482F9": "nodejs26.x",
   "SuperwerkerStack/Notifications/NotificationOpsItemCreated": "nodejs26.x",
   "SuperwerkerStack/Prepare/superwerkerprepareaccountproviderframeworkonEvent64C391EF": "nodejs24.x",
   "SuperwerkerStack/Prepare/superwerkerprepareaccountproviderprepareaccountoneventCDA2BFD8": "nodejs26.x",
+  "SuperwerkerStack/RootAccessManagement/rootaccessmanagementonevent57139FEB": "nodejs26.x",
+  "SuperwerkerStack/RootAccessManagement/rootaccessmanagementproviderframeworkonEvent3DBA4421": "nodejs24.x",
   "SuperwerkerStack/RootMail/rootmailhostedzonedkimpropagationproviderframeworkisComplete165FE163": "nodejs24.x",
   "SuperwerkerStack/RootMail/rootmailhostedzonedkimpropagationproviderframeworkonEvent15357119": "nodejs24.x",
   "SuperwerkerStack/RootMail/rootmailhostedzonedkimpropagationproviderframeworkonTimeout7D8A73CD": "nodejs24.x",
@@ -58,6 +62,14 @@ exports[`templates > SuperwerkerStack matches snapshot 1`] = `
         "Yes",
       ],
     },
+    "RemoveMemberRootCredentials": {
+      "Fn::Equals": [
+        {
+          "Ref": "RemoveMemberRootCredentials",
+        },
+        "Yes",
+      ],
+    },
   },
   "Description": "Automated Best Practices for AWS Cloud setups - https://superwerker.cloud (qs-1rhrhoi4t)",
   "Metadata": {
@@ -99,6 +111,15 @@ exports[`templates > SuperwerkerStack matches snapshot 1`] = `
       "AllowedPattern": "(^$|^.*@.*\\..*$)",
       "Default": "",
       "Description": "Mail address used for notifications. Please see https://github.com/ThomasKiljanczykDev/superwerker/blob/main/README.md#technical-faq for more information",
+      "Type": "String",
+    },
+    "RemoveMemberRootCredentials": {
+      "AllowedValues": [
+        "Yes",
+        "No",
+      ],
+      "Default": "Yes",
+      "Description": "Delete root user credentials of all member accounts: password, access keys and signing certificates, MFA devices are deactivated. No keeps them. See https://github.com/ThomasKiljanczykDev/superwerker/blob/main/docs/adrs/root-access.md",
       "Type": "String",
     },
     "Subdomain": {
@@ -236,6 +257,37 @@ exports[`templates > SuperwerkerStack matches snapshot 1`] = `
       "Type": "Custom::GenerateEmailAddress",
       "UpdateReplacePolicy": "Delete",
     },
+    "MemberRootCredentialsRemoval": {
+      "Condition": "RemoveMemberRootCredentials",
+      "DeletionPolicy": "Delete",
+      "DependsOn": [
+        "RootAccessManagement",
+      ],
+      "Properties": {
+        "TemplateURL": {
+          "Fn::Join": [
+            "",
+            [
+              "https://s3.",
+              {
+                "Ref": "AWS::Region",
+              },
+              ".",
+              {
+                "Ref": "AWS::URLSuffix",
+              },
+              "/",
+              {
+                "Fn::Sub": "cdk-hnb659fds-assets-\${AWS::AccountId}-\${AWS::Region}",
+              },
+              "/ASSET_HASH.json",
+            ],
+          ],
+        },
+      },
+      "Type": "AWS::CloudFormation::Stack",
+      "UpdateReplacePolicy": "Delete",
+    },
     "Notifications": {
       "Condition": "IncludeNotifications",
       "DeletionPolicy": "Delete",
@@ -274,6 +326,36 @@ exports[`templates > SuperwerkerStack matches snapshot 1`] = `
     },
     "Prepare": {
       "DeletionPolicy": "Delete",
+      "Properties": {
+        "TemplateURL": {
+          "Fn::Join": [
+            "",
+            [
+              "https://s3.",
+              {
+                "Ref": "AWS::Region",
+              },
+              ".",
+              {
+                "Ref": "AWS::URLSuffix",
+              },
+              "/",
+              {
+                "Fn::Sub": "cdk-hnb659fds-assets-\${AWS::AccountId}-\${AWS::Region}",
+              },
+              "/ASSET_HASH.json",
+            ],
+          ],
+        },
+      },
+      "Type": "AWS::CloudFormation::Stack",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "RootAccessManagement": {
+      "DeletionPolicy": "Delete",
+      "DependsOn": [
+        "ControlTower",
+      ],
       "Properties": {
         "TemplateURL": {
           "Fn::Join": [
@@ -1570,6 +1652,301 @@ exports[`templates > SuperwerkerStack/ControlTower matches snapshot 1`] = `
 }
 `;
 
+exports[`templates > SuperwerkerStack/MemberRootCredentialsRemoval matches snapshot 1`] = `
+{
+  "Description": "Deletes root user credentials of all member accounts.",
+  "Resources": {
+    "MemberRootCredentialsRemoval": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "ManagementAccountId": {
+          "Ref": "AWS::AccountId",
+        },
+        "Partition": {
+          "Ref": "AWS::Partition",
+        },
+        "ServiceToken": {
+          "Fn::GetAtt": [
+            "memberrootcredentialsremovalproviderframeworkonEventC2BD3511",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "Custom::MemberRootCredentialsRemoval",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "memberrootcredentialsremovaloneventAF7C11B3": {
+      "DependsOn": [
+        "memberrootcredentialsremovaloneventServiceRoleDefaultPolicy7833DA9D",
+        "memberrootcredentialsremovaloneventServiceRoleDC314854",
+      ],
+      "Properties": {
+        "Code": {
+          "S3Bucket": {
+            "Fn::Sub": "cdk-hnb659fds-assets-\${AWS::AccountId}-\${AWS::Region}",
+          },
+          "S3Key": "ASSET_HASH.zip",
+        },
+        "Handler": "index.handler",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "memberrootcredentialsremovaloneventlogs641EEEAF",
+          },
+        },
+        "Role": {
+          "Fn::GetAtt": [
+            "memberrootcredentialsremovaloneventServiceRoleDC314854",
+            "Arn",
+          ],
+        },
+        "Runtime": "nodejs26.x",
+        "Timeout": 900,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "memberrootcredentialsremovaloneventServiceRoleDC314854": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition",
+                },
+                ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole",
+              ],
+            ],
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "memberrootcredentialsremovaloneventServiceRoleDefaultPolicy7833DA9D": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "organizations:ListAccounts",
+              "Effect": "Allow",
+              "Resource": "*",
+            },
+            {
+              "Action": "sts:AssumeRoot",
+              "Condition": {
+                "StringEquals": {
+                  "sts:TaskPolicyArn": [
+                    {
+                      "Fn::Join": [
+                        "",
+                        [
+                          "arn:",
+                          {
+                            "Ref": "AWS::Partition",
+                          },
+                          ":iam::aws:policy/root-task/IAMAuditRootUserCredentials",
+                        ],
+                      ],
+                    },
+                    {
+                      "Fn::Join": [
+                        "",
+                        [
+                          "arn:",
+                          {
+                            "Ref": "AWS::Partition",
+                          },
+                          ":iam::aws:policy/root-task/IAMDeleteRootUserCredentials",
+                        ],
+                      ],
+                    },
+                  ],
+                },
+              },
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition",
+                    },
+                    ":iam::*:root",
+                  ],
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "memberrootcredentialsremovaloneventServiceRoleDefaultPolicy7833DA9D",
+        "Roles": [
+          {
+            "Ref": "memberrootcredentialsremovaloneventServiceRoleDC314854",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "memberrootcredentialsremovaloneventlogs641EEEAF": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "RetentionInDays": 30,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "memberrootcredentialsremovalproviderframeworkonEventC2BD3511": {
+      "DependsOn": [
+        "memberrootcredentialsremovalproviderframeworkonEventServiceRoleDefaultPolicy99BE648D",
+        "memberrootcredentialsremovalproviderframeworkonEventServiceRole418A3574",
+      ],
+      "Properties": {
+        "Code": {
+          "S3Bucket": {
+            "Fn::Sub": "cdk-hnb659fds-assets-\${AWS::AccountId}-\${AWS::Region}",
+          },
+          "S3Key": "ASSET_HASH.zip",
+        },
+        "Description": "AWS CDK resource provider framework - onEvent (SuperwerkerStack/MemberRootCredentialsRemoval/member-root-credentials-removal-provider)",
+        "Environment": {
+          "Variables": {
+            "USER_ON_EVENT_FUNCTION_ARN": {
+              "Fn::GetAtt": [
+                "memberrootcredentialsremovaloneventAF7C11B3",
+                "Arn",
+              ],
+            },
+          },
+        },
+        "Handler": "framework.onEvent",
+        "LoggingConfig": {
+          "ApplicationLogLevel": "FATAL",
+          "LogFormat": "JSON",
+          "LogGroup": {
+            "Ref": "memberrootcredentialsremovalproviderlogs8065A9B8",
+          },
+        },
+        "Role": {
+          "Fn::GetAtt": [
+            "memberrootcredentialsremovalproviderframeworkonEventServiceRole418A3574",
+            "Arn",
+          ],
+        },
+        "Runtime": "nodejs24.x",
+        "Timeout": 900,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "memberrootcredentialsremovalproviderframeworkonEventServiceRole418A3574": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition",
+                },
+                ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole",
+              ],
+            ],
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "memberrootcredentialsremovalproviderframeworkonEventServiceRoleDefaultPolicy99BE648D": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "lambda:InvokeFunction",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "memberrootcredentialsremovaloneventAF7C11B3",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "memberrootcredentialsremovaloneventAF7C11B3",
+                          "Arn",
+                        ],
+                      },
+                      ":*",
+                    ],
+                  ],
+                },
+              ],
+            },
+            {
+              "Action": "lambda:GetFunction",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "memberrootcredentialsremovaloneventAF7C11B3",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "memberrootcredentialsremovalproviderframeworkonEventServiceRoleDefaultPolicy99BE648D",
+        "Roles": [
+          {
+            "Ref": "memberrootcredentialsremovalproviderframeworkonEventServiceRole418A3574",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "memberrootcredentialsremovalproviderlogs8065A9B8": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "RetentionInDays": 30,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+  },
+}
+`;
+
 exports[`templates > SuperwerkerStack/Notifications matches snapshot 1`] = `
 {
   "Outputs": {
@@ -2189,6 +2566,264 @@ exports[`templates > SuperwerkerStack/Prepare matches snapshot 1`] = `
       "UpdateReplacePolicy": "Delete",
     },
     "superwerkerprepareaccountproviderprepareaccountproviderlogs23F538D1": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "RetentionInDays": 30,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+  },
+}
+`;
+
+exports[`templates > SuperwerkerStack/RootAccessManagement matches snapshot 1`] = `
+{
+  "Description": "Enables centralized root access management for member accounts.",
+  "Resources": {
+    "RootAccessManagement": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "ServiceToken": {
+          "Fn::GetAtt": [
+            "rootaccessmanagementproviderframeworkonEvent3DBA4421",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "Custom::RootAccessManagement",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "rootaccessmanagementonevent57139FEB": {
+      "DependsOn": [
+        "rootaccessmanagementoneventServiceRoleDefaultPolicyDB383A6E",
+        "rootaccessmanagementoneventServiceRole89F94151",
+      ],
+      "Properties": {
+        "Code": {
+          "S3Bucket": {
+            "Fn::Sub": "cdk-hnb659fds-assets-\${AWS::AccountId}-\${AWS::Region}",
+          },
+          "S3Key": "ASSET_HASH.zip",
+        },
+        "Handler": "index.handler",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "rootaccessmanagementoneventlogsBE257B72",
+          },
+        },
+        "Role": {
+          "Fn::GetAtt": [
+            "rootaccessmanagementoneventServiceRole89F94151",
+            "Arn",
+          ],
+        },
+        "Runtime": "nodejs26.x",
+        "Timeout": 300,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "rootaccessmanagementoneventServiceRole89F94151": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition",
+                },
+                ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole",
+              ],
+            ],
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "rootaccessmanagementoneventServiceRoleDefaultPolicyDB383A6E": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "organizations:EnableAWSServiceAccess",
+              "Condition": {
+                "StringEquals": {
+                  "organizations:ServicePrincipal": "iam.amazonaws.com",
+                },
+              },
+              "Effect": "Allow",
+              "Resource": "*",
+            },
+            {
+              "Action": [
+                "iam:ListOrganizationsFeatures",
+                "iam:EnableOrganizationsRootCredentialsManagement",
+                "iam:EnableOrganizationsRootSessions",
+                "organizations:ListAccountsForParent",
+              ],
+              "Effect": "Allow",
+              "Resource": "*",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "rootaccessmanagementoneventServiceRoleDefaultPolicyDB383A6E",
+        "Roles": [
+          {
+            "Ref": "rootaccessmanagementoneventServiceRole89F94151",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "rootaccessmanagementoneventlogsBE257B72": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "RetentionInDays": 30,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "rootaccessmanagementproviderframeworkonEvent3DBA4421": {
+      "DependsOn": [
+        "rootaccessmanagementproviderframeworkonEventServiceRoleDefaultPolicy4772CF60",
+        "rootaccessmanagementproviderframeworkonEventServiceRole79224936",
+      ],
+      "Properties": {
+        "Code": {
+          "S3Bucket": {
+            "Fn::Sub": "cdk-hnb659fds-assets-\${AWS::AccountId}-\${AWS::Region}",
+          },
+          "S3Key": "ASSET_HASH.zip",
+        },
+        "Description": "AWS CDK resource provider framework - onEvent (SuperwerkerStack/RootAccessManagement/root-access-management-provider)",
+        "Environment": {
+          "Variables": {
+            "USER_ON_EVENT_FUNCTION_ARN": {
+              "Fn::GetAtt": [
+                "rootaccessmanagementonevent57139FEB",
+                "Arn",
+              ],
+            },
+          },
+        },
+        "Handler": "framework.onEvent",
+        "LoggingConfig": {
+          "ApplicationLogLevel": "FATAL",
+          "LogFormat": "JSON",
+          "LogGroup": {
+            "Ref": "rootaccessmanagementproviderlogs12C2C7D1",
+          },
+        },
+        "Role": {
+          "Fn::GetAtt": [
+            "rootaccessmanagementproviderframeworkonEventServiceRole79224936",
+            "Arn",
+          ],
+        },
+        "Runtime": "nodejs24.x",
+        "Timeout": 900,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "rootaccessmanagementproviderframeworkonEventServiceRole79224936": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition",
+                },
+                ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole",
+              ],
+            ],
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "rootaccessmanagementproviderframeworkonEventServiceRoleDefaultPolicy4772CF60": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "lambda:InvokeFunction",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "rootaccessmanagementonevent57139FEB",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "rootaccessmanagementonevent57139FEB",
+                          "Arn",
+                        ],
+                      },
+                      ":*",
+                    ],
+                  ],
+                },
+              ],
+            },
+            {
+              "Action": "lambda:GetFunction",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "rootaccessmanagementonevent57139FEB",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "rootaccessmanagementproviderframeworkonEventServiceRoleDefaultPolicy4772CF60",
+        "Roles": [
+          {
+            "Ref": "rootaccessmanagementproviderframeworkonEventServiceRole79224936",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "rootaccessmanagementproviderlogs12C2C7D1": {
       "DeletionPolicy": "Delete",
       "Properties": {
         "RetentionInDays": 30,
