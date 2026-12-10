@@ -79,6 +79,7 @@ Superwerker configures the following AWS services and features in a fully automa
 5. Secure mailboxes and service catalogue aliases for all root accounts
 6. [Block public sharing of SSM documents](https://docs.aws.amazon.com/securityhub/latest/userguide/ssm-controls.html#ssm-7) (Security Hub SSM.7) in all accounts and governed regions
 7. [Centralized root access](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_root-enable-root-access.html) for member accounts, with their root user credentials deleted (Security Hub IAM.6 and IAM.9)
+8. [Block public sharing of EBS snapshots](https://docs.aws.amazon.com/controltower/latest/controlreference/ct-ec2-pv-7.html) (Control Tower CT.EC2.PV.7) on the Security OU. superwerker manages no other OU; enable the control on workload OUs in the Control Tower console
 
 ### Say what again? (the non-technical what's included)
 

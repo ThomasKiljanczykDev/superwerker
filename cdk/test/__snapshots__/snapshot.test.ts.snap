@@ -1032,6 +1032,32 @@ exports[`templates > SuperwerkerStack/ControlTower matches snapshot 1`] = `
       "Type": "AWS::SSM::Parameter",
       "UpdateReplacePolicy": "Delete",
     },
+    "EbsSnapshotBlockPublicAccessSecurityOu": {
+      "DependsOn": [
+        "LandingZone",
+      ],
+      "Properties": {
+        "ControlIdentifier": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition",
+              },
+              ":controlcatalog:::control/ek6wc2bmgzmho1kk6bn236mqt",
+            ],
+          ],
+        },
+        "TargetIdentifier": {
+          "Fn::GetAtt": [
+            "SecurityOuPlacement9BF99593",
+            "SecurityOuArn",
+          ],
+        },
+      },
+      "Type": "AWS::ControlTower::EnabledControl",
+    },
     "LandingZone": {
       "DeletionPolicy": "Delete",
       "DependsOn": [
@@ -1154,6 +1180,7 @@ exports[`templates > SuperwerkerStack/ControlTower matches snapshot 1`] = `
             ],
           },
         ],
+        "HandlerRevision": "2",
         "SecurityOuName": "{{resolve:ssm:/superwerker/controltower/security_ou_name}}",
         "ServiceToken": {
           "Fn::GetAtt": [
@@ -1374,6 +1401,7 @@ exports[`templates > SuperwerkerStack/ControlTower matches snapshot 1`] = `
                 "organizations:ListRoots",
                 "organizations:ListParents",
                 "organizations:ListOrganizationalUnitsForParent",
+                "organizations:DescribeOrganizationalUnit",
                 "organizations:CreateOrganizationalUnit",
                 "organizations:MoveAccount",
               ],

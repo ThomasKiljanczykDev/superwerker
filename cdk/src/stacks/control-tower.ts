@@ -1,5 +1,5 @@
 import { CfnParameter, aws_iam as iam, NestedStack, NestedStackProps, RemovalPolicy } from 'aws-cdk-lib';
-import { CfnLandingZone } from 'aws-cdk-lib/aws-controltower';
+import { CfnEnabledControl, CfnLandingZone } from 'aws-cdk-lib/aws-controltower';
 import { CfnAccount } from 'aws-cdk-lib/aws-organizations';
 import * as ssm from 'aws-cdk-lib/aws-ssm';
 import { Construct } from 'constructs';
@@ -14,6 +14,8 @@ export class ControlTowerStack extends NestedStack {
   public static accountIdAuditParameter = '/superwerker/account_id_audit';
   // Upgrades are irreversible and need runbook steps: docs/control-tower-4-0-upgrade.md
   public static landingZoneVersion = '4.0';
+  // Control Catalog ID of CT.EC2.PV.7: aws controlcatalog get-control --control-arn arn:aws:controlcatalog:::control/<id>
+  public static ebsSnapshotBlockPublicAccessControlId = 'ek6wc2bmgzmho1kk6bn236mqt';
 
   constructor(scope: Construct, id: string, props: NestedStackProps) {
     super(scope, id, props);
@@ -196,6 +198,15 @@ export class ControlTowerStack extends NestedStack {
       auditAccount,
       securityOuPlacement,
     );
+
+    // CT.EC2.PV.7: declarative policy setting EBS snapshot block public access to block_all_sharing.
+    // https://docs.aws.amazon.com/controltower/latest/controlreference/ct-ec2-pv-7.html
+    // Control Tower targets OUs only. superwerker knows no OU besides the Security OU.
+    const ebsSnapshotBlockPublicAccess = new CfnEnabledControl(this, 'EbsSnapshotBlockPublicAccessSecurityOu', {
+      controlIdentifier: `arn:${this.partition}:controlcatalog:::control/${ControlTowerStack.ebsSnapshotBlockPublicAccessControlId}`,
+      targetIdentifier: securityOuPlacement.securityOuArn,
+    });
+    ebsSnapshotBlockPublicAccess.node.addDependency(landingZone);
 
     //create function to trigger enabling of features after landing zone has been installed
     const superwerkerBootstrap = new SuperwerkerBootstrap(this, 'SuperwerkerBootstrap');

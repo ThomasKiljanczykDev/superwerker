@@ -7,7 +7,7 @@ import * as lambda from 'aws-cdk-lib/aws-lambda-nodejs';
 import * as cr from 'aws-cdk-lib/custom-resources';
 import { Construct } from 'constructs';
 
-import { PROP_ACCOUNT_IDS, PROP_SECURITY_OU_NAME } from '../functions/security-ou-placement';
+import { ATTR_SECURITY_OU_ARN, PROP_ACCOUNT_IDS, PROP_SECURITY_OU_NAME } from '../functions/security-ou-placement';
 import { nodejsBundling } from './bundling';
 import { functionLogGroup } from './function-log-group';
 
@@ -17,17 +17,23 @@ interface SecurityOuPlacementProps {
 }
 
 export class SecurityOuPlacement extends Construct {
+  public readonly securityOuArn: string;
+
   constructor(scope: Construct, id: string, props: SecurityOuPlacementProps) {
     super(scope, id);
 
-    new CustomResource(this, 'Resource', {
+    const resource = new CustomResource(this, 'Resource', {
       serviceToken: SecurityOuPlacementProvider.getOrCreate(this),
       resourceType: 'Custom::SecurityOuPlacement',
       properties: {
         [PROP_SECURITY_OU_NAME]: props.securityOuName,
         [PROP_ACCOUNT_IDS]: props.accountIds,
+        // CloudFormation serves GetAtt from the last handler response. Bump to re-run the handler on existing stacks
+        // when it returns new attributes.
+        HandlerRevision: '2',
       },
     });
+    this.securityOuArn = resource.getAttString(ATTR_SECURITY_OU_ARN);
   }
 }
 
@@ -58,6 +64,7 @@ class SecurityOuPlacementProvider extends Construct {
               'organizations:ListRoots',
               'organizations:ListParents',
               'organizations:ListOrganizationalUnitsForParent',
+              'organizations:DescribeOrganizationalUnit',
               'organizations:CreateOrganizationalUnit',
               'organizations:MoveAccount',
             ],
