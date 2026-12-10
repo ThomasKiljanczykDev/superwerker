@@ -51,4 +51,4 @@ Lambda asset hashes are taken from the bundles. `cdk/src/constructs/bundling.ts`
 
 ## Upstream sync
 
-`upstream-main` mirrors `superwerker/superwerker` `main` (fast-forward only). Merge it into `main` with a merge commit; never squash or rebase, because releases are pinned to tags. Files the fork deleted (upstream's test pipeline and `tests/`, release and stale-bot workflows, `templates/`, the GuardDuty, Security Hub and Backup components, `docs/adrs/backup.md`) show up as modify/delete conflicts when upstream edits them; resolve by keeping the deletion.
+`upstream-main` mirrors `superwerker/superwerker` `main` (fast-forward only). Merge it into `main` with a merge commit; never squash or rebase, because releases are pinned to tags. Files the fork deleted (upstream's test pipeline and `tests/`, release and stale-bot workflows, `templates/`, the GuardDuty, Security Hub and Backup components, `docs/adrs/backup.md`, `docs/adrs/guardduty.md`, `docs/adrs/securityhub.md`) show up as modify/delete conflicts when upstream edits them; resolve by keeping the deletion.
