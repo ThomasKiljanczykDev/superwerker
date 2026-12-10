@@ -24,11 +24,9 @@ const kmsClientMock = mockClient(KMSClient);
 const existingKeyArn = 'arn:aws:kms:us-east-1:123456789012:key/existing';
 const properties = {
   SIGNAL_URL: 'https://example.com',
-  CONTROL_TOWER_VERSION_PARAMETER: '/superwerker/controltower/version',
   CONTROL_TOWER_REGIONS_PARAMETER: '/superwerker/controltower/regions',
   CONTROL_TOWER_KMS_KEY_PARAMETER: '/superwerker/controltower/kms_key',
   CONTROL_TOWER_SECURITY_OU_PARAMETER: '/superwerker/controltower/security_ou',
-  CONTROL_TOWER_SANDBOX_OU_PARAMETER: '/superwerker/controltower/sandbox_ou',
   CONTROL_TOWER_BUCKET_RETENTION_LOGGING_PARAMETER: '/superwerker/controltower/bucket_retention_logging',
   CONTROL_TOWER_BUCKET_RETENTION_ACCESS_LOGGING_PARAMETER: '/superwerker/controltower/bucket_retention_access_logging',
 };

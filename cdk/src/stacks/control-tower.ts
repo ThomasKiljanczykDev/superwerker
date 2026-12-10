@@ -86,15 +86,6 @@ export class ControlTowerStack extends NestedStack {
     defaultCfnResource(controlTowerCloudTrailRole).overrideLogicalId('AWSControlTowerCloudTrailRole');
     controlTowerCloudTrailRole.applyRemovalPolicy(RemovalPolicy.DESTROY);
 
-    const controlTowerConfigAggregatorRole = new iam.Role(this, 'AWSControlTowerConfigAggregatorRoleForOrganizations', {
-      roleName: 'AWSControlTowerConfigAggregatorRoleForOrganizations',
-      assumedBy: new iam.ServicePrincipal('config.amazonaws.com'),
-      path: '/service-role/',
-      managedPolicies: [iam.ManagedPolicy.fromAwsManagedPolicyName('service-role/AWSConfigRoleForOrganizations')],
-    });
-    defaultCfnResource(controlTowerConfigAggregatorRole).overrideLogicalId('AWSControlTowerConfigAggregatorRoleForOrganizations');
-    controlTowerConfigAggregatorRole.applyRemovalPolicy(RemovalPolicy.DESTROY);
-
     const controlTowerStackSetRole = new iam.Role(this, 'AWSControlTowerStackSetRole', {
       roleName: 'AWSControlTowerStackSetRole',
       assumedBy: new iam.ServicePrincipal('cloudformation.amazonaws.com'),
@@ -123,16 +114,16 @@ export class ControlTowerStack extends NestedStack {
       forceDynamicReference: true,
     }).stringValue;
 
-    const ctBucketRetetionLogging = ssm.StringParameter.fromStringParameterAttributes(this, 'BucketRetetionLoggingParameterLookup', {
-      parameterName: PrepareStack.controlTowerBucketRetetionLoggingParameter,
+    const ctBucketRetentionLogging = ssm.StringParameter.fromStringParameterAttributes(this, 'BucketRetentionLoggingParameterLookup', {
+      parameterName: PrepareStack.controlTowerBucketRetentionLoggingParameter,
       forceDynamicReference: true,
     }).stringValue;
 
-    const ctBucketRetetionAccessLogging = ssm.StringParameter.fromStringParameterAttributes(
+    const ctBucketRetentionAccessLogging = ssm.StringParameter.fromStringParameterAttributes(
       this,
-      'BucketRetetionAccessLoggingParameterLookup',
+      'BucketRetentionAccessLoggingParameterLookup',
       {
-        parameterName: PrepareStack.controlTowerBucketRetetionAccessLoggingParameter,
+        parameterName: PrepareStack.controlTowerBucketRetentionAccessLoggingParameter,
         forceDynamicReference: true,
       },
     ).stringValue;
@@ -161,10 +152,10 @@ export class ControlTowerStack extends NestedStack {
           accountId: logArchiveAccount.attrAccountId,
           configurations: {
             loggingBucket: {
-              retentionDays: ctBucketRetetionLogging,
+              retentionDays: ctBucketRetentionLogging,
             },
             accessLoggingBucket: {
-              retentionDays: ctBucketRetetionAccessLogging,
+              retentionDays: ctBucketRetentionAccessLogging,
             },
             kmsKeyArn: ctKmsKeyArn,
           },
@@ -175,10 +166,10 @@ export class ControlTowerStack extends NestedStack {
           accountId: auditAccount.attrAccountId,
           configurations: {
             loggingBucket: {
-              retentionDays: ctBucketRetetionLogging,
+              retentionDays: ctBucketRetentionLogging,
             },
             accessLoggingBucket: {
-              retentionDays: ctBucketRetetionAccessLogging,
+              retentionDays: ctBucketRetentionAccessLogging,
             },
             kmsKeyArn: ctKmsKeyArn,
           },
@@ -201,7 +192,6 @@ export class ControlTowerStack extends NestedStack {
       controlTowerAdminRole,
       controlTowerStackSetRole,
       controlTowerCloudTrailRole,
-      controlTowerConfigAggregatorRole,
       logArchiveAccount,
       auditAccount,
       securityOuPlacement,
