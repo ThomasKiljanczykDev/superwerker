@@ -1,3 +1,5 @@
+> Historical. These instructions describe the pre-Control Tower 4.0 landing zone manifest (`organizationStructure`, Sandbox OU, `/superwerker/controltower/sandbox_ou_name` and `/superwerker/controltower/version` parameters) and are superseded by [Control Tower 4.0 upgrade](../control-tower-4-0-upgrade.md). Do not use them on current releases.
+
 # Upgrading existing superwerker installations from 0.17.2 to 1.0.0
 
 Since Control Tower is managed by Cloudformation starting from version v1.0.0 (also see [ADR](../adrs/control-tower-cloudformation.md)) all existing resources (Organisation, Security Accounts, Roles, etc.) must to be imported into the existing superwerker stack. Please follow these instructions prior to updating your superwerker installation. If you are coming from a version <0.17.2, you need to upgrade to version 0.17.2 first before starting with these upgrade instructions.
