@@ -9,13 +9,6 @@ DIR="${BASH_SOURCE%/*}"
 if [[ ! -d "$DIR" ]]; then DIR="$PWD"; fi
 . "$DIR/promt.sh"
 
-function set_master_credentials() {
-    export AWS_ACCESS_KEY_ID=$MASTER_AWS_ACCESS_KEY_ID
-    export AWS_SECRET_ACCESS_KEY=$MASTER_AWS_SECRET_ACCESS_KEY
-    export AWS_SESSION_TOKEN=$MASTER_AWS_SESSION_TOKEN
-    export AWS_DEFAULT_REGION=$MASTER_AWS_DEFAULT_REGION
-}
-
 function delete_sw_buckets() {
     # Bucket must be empty else the superwerker rootmail stack fails beacuse the bucket is not empty
     echo "Deleting buckets with prefix 'superwerker-rootmail'"
@@ -210,15 +203,6 @@ function delete_ct_principal() {
 }
 
 
-function create_config_recorder() {
-    # must create config recorders in Log Archive and Audit account because they are gone after control tower is decomissioned
-    # this is needed so the next installation of superwerker will work if accounts have not be suspeded (due to the max % of accounts that can be suspended at once we can guarantee that all accounts are suspended at all times)
-        
-    ACC=$1
-    echo "Creating config recorder in account $ACC"
-    aws configservice put-configuration-recorder --configuration-recorder "{ \"name\": \"recorder\", \"roleARN\": \"arn:aws:iam::$ACC:role/aws-service-role/config.amazonaws.com/AWSServiceRoleForConfig\" }"
-}
-
 function main () {
     echo "Checking if LZA is installed"
     STACKS=$(aws cloudformation list-stacks --query 'StackSummaries[?starts_with(StackName, `AWSAccelerator-`)].StackName' --output text)
@@ -230,13 +214,6 @@ function main () {
         exit 1
     fi
 
-    MASTER_ACCOUNT_ID=$(aws sts get-caller-identity --query 'Account' --output text)
-
-    MASTER_AWS_ACCESS_KEY_ID=$AWS_ACCESS_KEY_ID
-    MASTER_AWS_SECRET_ACCESS_KEY=$AWS_SECRET_ACCESS_KEY
-    MASTER_AWS_SESSION_TOKEN=
-    MASTER_AWS_DEFAULT_REGION=$AWS_DEFAULT_REGION
-
     ROOT_ID=$(aws organizations list-roots | jq -r '.Roots | .[] | .Id')
 
     SECURITY_OU_ID=$(aws organizations list-organizational-units-for-parent --parent-id "$ROOT_ID" | jq -r '.OrganizationalUnits | .[] | select(.Name=="Security") | .Id')
@@ -246,66 +223,23 @@ function main () {
         return
     fi
 
-    LOG_ACCOUNT=$(aws organizations list-accounts-for-parent --parent-id "$SECURITY_OU_ID" | jq -r '.Accounts | .[] | select(.Name=="Log Archive") | .Id')
-    AUDIT_ACCOUNT=$(aws organizations list-accounts-for-parent --parent-id "$SECURITY_OU_ID" | jq -r '.Accounts | .[] | select(.Name=="Audit") | .Id')
+    echo "Deleting superwerker resources"
+    delete_sw_buckets
+    delete_sw_stack
+    delete_sw_cloudwatch_resources
+    delete_sw_ses
+    delete_sw_ssm
 
-
-    ACCOUNTS=(
-        "$MASTER_ACCOUNT_ID"
-        "$LOG_ACCOUNT"
-        "$AUDIT_ACCOUNT"
-    )
-
-    for ACCOUNT_ID in "${ACCOUNTS[@]}"; do
-        echo "==================================================="
-        echo "deleting resources in account $ACCOUNT_ID"
-
-        if [ "$ACCOUNT_ID" != "$MASTER_ACCOUNT_ID" ]; then
-            echo "assuming OrganizationAccountAccessRole role in account $ACCOUNT_ID"
-            set_master_credentials
-
-            # get temporary credentials
-            TEMP_CREDS=$(aws sts assume-role --role-arn "arn:aws:iam::$ACCOUNT_ID:role/OrganizationAccountAccessRole" --role-session-name superwerker-cleanup)
-
-            AWS_ACCESS_KEY_ID=$(echo "$TEMP_CREDS" | jq -r '.Credentials.AccessKeyId')
-            export AWS_ACCESS_KEY_ID
-            AWS_SECRET_ACCESS_KEY=$(echo "$TEMP_CREDS" | jq -r '.Credentials.SecretAccessKey')
-            export AWS_SECRET_ACCESS_KEY
-            AWS_SESSION_TOKEN=$(echo "$TEMP_CREDS" | jq -r '.Credentials.SessionToken')
-            export AWS_SESSION_TOKEN
-        fi
-
-        # first delete everything in Master account
-        if [ "$ACCOUNT_ID" == "$MASTER_ACCOUNT_ID" ]; then
-                echo "Deleting superwerker resources"
-                delete_sw_buckets
-                delete_sw_stack
-                delete_sw_cloudwatch_resources
-                delete_sw_ses
-                delete_sw_ssm
-
-                echo "Deleting controltower resources"
-                delete_ct_sso
-                delete_ct_cloudwatch_resources
-                delete_ct_organization_units
-                delete_ct_stacksets
-                delete_ct_kms
-                delete_ct_iam_roles
-                delete_ct_principal
-                
-        fi
-
-        # Create config recorders in Log Archive and Audit account for a clean installation of superwerker next time
-        if [ "$ACCOUNT_ID" != "$MASTER_ACCOUNT_ID" ]; then
-            create_config_recorder "$ACCOUNT_ID"
-        fi
-    
-    done
+    echo "Deleting controltower resources"
+    delete_ct_sso
+    delete_ct_cloudwatch_resources
+    delete_ct_organization_units
+    delete_ct_stacksets
+    delete_ct_kms
+    delete_ct_iam_roles
+    delete_ct_principal
 
     echo "Cleanup completed!"
 }
 
 main
-
-# reset credentials
-set_master_credentials
