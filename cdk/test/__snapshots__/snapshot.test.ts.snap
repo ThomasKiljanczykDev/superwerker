@@ -6,6 +6,7 @@ exports[`lambda runtimes > inventory matches snapshot 1`] = `
   "SuperwerkerStack/ControlTower/superwerkersecurityouplacementprovidersecurityouplacementoneventF37D5704": "nodejs26.x",
   "SuperwerkerStack/ControlTower/superwerkersuperwerkerbootstrapproviderframeworkonEvent4FEA0504": "nodejs24.x",
   "SuperwerkerStack/ControlTower/superwerkersuperwerkerbootstrapprovidersuperwerkerbootstrapprovideronevent83FC5BFC": "nodejs26.x",
+  "SuperwerkerStack/Notifications/NotificationDriftDetectedB49482F9": "nodejs26.x",
   "SuperwerkerStack/Notifications/NotificationOpsItemCreated": "nodejs26.x",
   "SuperwerkerStack/Prepare/superwerkerprepareaccountproviderframeworkonEvent64C391EF": "nodejs24.x",
   "SuperwerkerStack/Prepare/superwerkerprepareaccountproviderprepareaccountoneventCDA2BFD8": "nodejs26.x",
@@ -1621,6 +1622,124 @@ exports[`templates > SuperwerkerStack/Notifications matches snapshot 1`] = `
     },
   },
   "Resources": {
+    "NotificationDriftDetectedB49482F9": {
+      "DependsOn": [
+        "NotificationDriftDetectedServiceRole21C873E4",
+      ],
+      "Properties": {
+        "Code": {
+          "S3Bucket": {
+            "Fn::Sub": "cdk-hnb659fds-assets-\${AWS::AccountId}-\${AWS::Region}",
+          },
+          "S3Key": "ASSET_HASH.zip",
+        },
+        "Environment": {
+          "Variables": {
+            "TOPIC_ARN": {
+              "Ref": "NotificationTopic",
+            },
+          },
+        },
+        "Handler": "index.handler",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "NotificationDriftDetectedLogsBDFCFB19",
+          },
+        },
+        "Role": {
+          "Fn::GetAtt": [
+            "NotificationDriftDetectedServiceRole21C873E4",
+            "Arn",
+          ],
+        },
+        "Runtime": "nodejs26.x",
+        "Timeout": 30,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "NotificationDriftDetectedLogsBDFCFB19": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "RetentionInDays": 30,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "NotificationDriftDetectedRule32869ABC": {
+      "Properties": {
+        "EventPattern": {
+          "detail-type": [
+            "Drift Detected",
+          ],
+          "source": [
+            "aws.controltower",
+          ],
+        },
+        "State": "ENABLED",
+        "Targets": [
+          {
+            "Arn": {
+              "Fn::GetAtt": [
+                "NotificationDriftDetectedB49482F9",
+                "Arn",
+              ],
+            },
+            "Id": "Target0",
+          },
+        ],
+      },
+      "Type": "AWS::Events::Rule",
+    },
+    "NotificationDriftDetectedRuleAllowEventRuleSuperwerkerStackNotificationsNotificationDriftDetected15DFA2C69CE4BDC9": {
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "NotificationDriftDetectedB49482F9",
+            "Arn",
+          ],
+        },
+        "Principal": "events.amazonaws.com",
+        "SourceArn": {
+          "Fn::GetAtt": [
+            "NotificationDriftDetectedRule32869ABC",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "AWS::Lambda::Permission",
+    },
+    "NotificationDriftDetectedServiceRole21C873E4": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition",
+                },
+                ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole",
+              ],
+            ],
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
     "NotificationOpsItemCreated": {
       "DependsOn": [
         "NotificationOpsItemCreatedServiceRoleEC35EB70",
@@ -1783,6 +1902,22 @@ exports[`templates > SuperwerkerStack/Notifications matches snapshot 1`] = `
                 "Ref": "NotificationTopic",
               },
               "Sid": "1",
+            },
+            {
+              "Action": "sns:Publish",
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::GetAtt": [
+                    "NotificationDriftDetectedServiceRole21C873E4",
+                    "Arn",
+                  ],
+                },
+              },
+              "Resource": {
+                "Ref": "NotificationTopic",
+              },
+              "Sid": "2",
             },
           ],
           "Version": "2012-10-17",
