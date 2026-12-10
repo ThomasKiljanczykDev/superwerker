@@ -7,15 +7,15 @@ echo "This script will attempt to clean up superwerker"
 
 DIR="${BASH_SOURCE%/*}"
 if [[ ! -d "$DIR" ]]; then DIR="$PWD"; fi
-. "$DIR/promt.sh"
+. "$DIR/prompt.sh"
 
 function delete_sw_buckets() {
-    # Bucket must be empty else the superwerker rootmail stack fails beacuse the bucket is not empty
+    # Bucket must be empty else the superwerker rootmail stack fails because the bucket is not empty
     echo "Deleting buckets with prefix 'superwerker-rootmail'"
     BUCKETS=$(aws s3api list-buckets --query 'Buckets[?starts_with(Name, `superwerker-rootmail`)].Name' --output text)
 
     for BUCKET in $BUCKETS; do
-        echo "Empting bucket $BUCKET"
+        echo "Emptying bucket $BUCKET"
         aws s3 rm s3://"$BUCKET" --recursive
 
         echo "Deleting bucket $BUCKET"
@@ -35,7 +35,7 @@ function delete_sw_stack() {
 }
 
 function delete_sw_cloudwatch_resources(){
-    # Cleanup not necessary, because log groups have unique hash, however we dont want to pile up endeless log groups
+    # Cleanup not necessary, because log groups have unique hash, however we don't want to pile up endless log groups
     for REGION in "$AWS_DEFAULT_REGION" "eu-west-1"; do
     
         echo "Deleting superwerker Cloudwatch resources in $REGION"
@@ -87,11 +87,6 @@ function delete_sw_ssm() {
     done
 }
 
-function delete_ct_sso() {
-    # Currently not implemented since no API is available for this, not necessary for cleanup accoring to AWS documentation
-    echo "Deleting identity center configuration"
-}
-
 function delete_ct_cloudwatch_resources(){
     # The aws-controltower/CloudTrailLogs log group must be deleted else new control tower installation will fail because it already exists
     echo "Deleting CT Cloudwatch resources"
@@ -107,8 +102,8 @@ function delete_ct_cloudwatch_resources(){
 
 function delete_ct_organization_units() {
     # Controltower fails if there is an existing 'Security' OU
-    # Thats why the 'Log Archive' and 'Audit' accounts are moved to the 'Suspended' OU and the Security OU is deleted
-    # The Accounts are suspended by a seperate automation due to the max % of accounts that can be suspended at once
+    # That's why the 'Log Archive' and 'Audit' accounts are moved to the 'Suspended' OU and the Security OU is deleted
+    # The Accounts are suspended by a separate automation due to the max % of accounts that can be suspended at once
     # We are not reusing the existing 'Log Archive' and 'Audit' accounts, because we want to test the end-to-end installation of superwerker
 
     echo "Deleting controltower organization units 'Security' and 'Sandbox' and moving 'audit' and 'log archive' to 'suspended' OU"
@@ -140,11 +135,6 @@ function delete_ct_organization_units() {
     echo "Deleting Security OU"
     aws organizations delete-organizational-unit --organizational-unit-id "$SECURITY_ID"
     
-}
-
-function delete_ct_stacksets() {
-    # Currently not implemented, not explictly necessary for cleanup according to AWS documentation
-    echo "Deleting Stacksets"
 }
 
 function delete_ct_kms() {
@@ -197,7 +187,7 @@ function delete_ct_iam_roles() {
 }
 
 function delete_ct_principal() {
-    # ControlTower prinical must be disabled according to the AWS documentation if you want to fully cleanup controltower
+    # ControlTower principal must be disabled according to the AWS documentation if you want to fully cleanup controltower
     echo "Deleting controltower principal"
     aws organizations disable-aws-service-access --service-principal controltower.amazonaws.com
 }
@@ -208,7 +198,7 @@ function main () {
     STACKS=$(aws cloudformation list-stacks --query 'StackSummaries[?starts_with(StackName, `AWSAccelerator-`)].StackName' --output text)
 
     if [ -z "$STACKS" ]; then
-        echo "LZA check sucessful"
+        echo "LZA check successful"
     else
         echo "LZA check failed, aborting cleanup, you must delete LZA resources first."
         exit 1
@@ -231,10 +221,8 @@ function main () {
     delete_sw_ssm
 
     echo "Deleting controltower resources"
-    delete_ct_sso
     delete_ct_cloudwatch_resources
     delete_ct_organization_units
-    delete_ct_stacksets
     delete_ct_kms
     delete_ct_iam_roles
     delete_ct_principal
