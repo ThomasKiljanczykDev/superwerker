@@ -29,7 +29,7 @@ What 4.0 changes in AWS, independent of this code:
 - Mandatory controls tied to the old Config setup are removed. On this install: enabled controls on the Security OU went from 23 to 12, and the 3 `AWSControlTower_*` Config rules in Log Archive and Audit were deleted.
 - The KMS key moves from the bucket to each account's Config delivery channel (`s3KmsKeyArn`). The new buckets use the default SSE-S3 encryption.
 - Config recording in member accounts continues only through an OU baseline: `AWSControlTowerBaseline` 5.0 (includes Config) or `ConfigBaseline`. The two are mutually exclusive on one OU. Until the OU baselines are updated, member accounts keep recording but snapshots and history are not delivered to S3 and the aggregator receives no data.
-- Drift notifications stop going to the SNS topic and go to EventBridge in the management account.
+- Drift notifications stop going to the SNS topic and go to EventBridge in the management account. The Notifications stack forwards them to the notifications email from 1.3.0-tk.6.
 - `AWSControlTowerConfigAggregatorRoleForOrganizations` is no longer used. The upgrade release keeps it; later releases delete it.
 
 ## Variables
@@ -310,7 +310,7 @@ aws controltower enable-baseline --baseline-identifier "$CONFIG_BASELINE" --base
 - Delete the stale SSM parameters, which nothing reads any more:
   `aws ssm delete-parameter --name /superwerker/controltower/version`, and after a release without the Sandbox OU parameter,
   `aws ssm delete-parameter --name /superwerker/controltower/sandbox_ou_name`
-- To keep drift notifications, create an EventBridge rule in the management account on `source: aws.controltower` with an SNS or email target.
+- Drift notifications: releases from 1.3.0-tk.6 forward `aws.controltower` `Drift Detected` events to the notifications email (Notifications stack, needs `NotificationsMail`). No manual EventBridge rule.
 
 ## 5. Verification
 
