@@ -1,5 +1,6 @@
 import {
   CreateOrganizationalUnitCommand,
+  DescribeOrganizationalUnitCommand,
   ListParentsCommand,
   ListRootsCommand,
   MoveAccountCommand,
@@ -13,6 +14,7 @@ import { nonEmptyString, parseResourceProperties } from './utils/resource-proper
 
 export const PROP_SECURITY_OU_NAME = 'SecurityOuName';
 export const PROP_ACCOUNT_IDS = 'AccountIds';
+export const ATTR_SECURITY_OU_ARN = 'SecurityOuArn';
 
 const PHYSICAL_RESOURCE_ID = 'security-ou-placement';
 
@@ -34,7 +36,10 @@ export async function handler(event: CdkCustomResourceEvent, _context: Context):
     case 'Update': {
       const { [PROP_SECURITY_OU_NAME]: securityOuName, [PROP_ACCOUNT_IDS]: accountIds } = parseResourceProperties(Properties, event);
       await placeAccountsInSecurityOu(securityOuName, accountIds);
-      return { PhysicalResourceId: PHYSICAL_RESOURCE_ID };
+      // The OU holding the integration accounts is the one Control Tower governs as the Security OU,
+      // whatever its name.
+      const securityOuArn = await getOuArn(await getParentId(accountIds[0]));
+      return { PhysicalResourceId: PHYSICAL_RESOURCE_ID, Data: { [ATTR_SECURITY_OU_ARN]: securityOuArn } };
     }
     case 'Delete':
       return {};
@@ -82,6 +87,14 @@ async function getParentId(accountId: string): Promise<string> {
     throw new Error(`ListParents returned no parent for account ${accountId}`);
   }
   return parentId;
+}
+
+async function getOuArn(ouId: string): Promise<string> {
+  const { OrganizationalUnit } = await organizationsClient.send(new DescribeOrganizationalUnitCommand({ OrganizationalUnitId: ouId }));
+  if (!OrganizationalUnit?.Arn) {
+    throw new Error(`DescribeOrganizationalUnit returned no ARN for ${ouId}`);
+  }
+  return OrganizationalUnit.Arn;
 }
 
 async function findOuId(rootId: string, name: string): Promise<string | undefined> {

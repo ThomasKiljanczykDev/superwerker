@@ -1,5 +1,6 @@
 import {
   CreateOrganizationalUnitCommand,
+  DescribeOrganizationalUnitCommand,
   ListOrganizationalUnitsForParentCommand,
   ListParentsCommand,
   ListRootsCommand,
@@ -15,6 +16,7 @@ const organizationsClientMock = mockClient(OrganizationsClient);
 
 const ROOT_ID = 'r-abcd';
 const SECURITY_OU_ID = 'ou-abcd-security';
+const SECURITY_OU_ARN = `arn:aws:organizations::123456789012:ou/o-abcd/${SECURITY_OU_ID}`;
 const LOG_ARCHIVE = '111111111111';
 const AUDIT = '222222222222';
 const properties = { SecurityOuName: 'Security', AccountIds: [LOG_ARCHIVE, AUDIT] };
@@ -30,6 +32,9 @@ describe('security OU placement', () => {
     organizationsClientMock.reset();
     organizationsClientMock.on(ListRootsCommand).resolves({ Roots: [{ Id: ROOT_ID }] });
     organizationsClientMock.on(MoveAccountCommand).resolves({});
+    organizationsClientMock
+      .on(DescribeOrganizationalUnitCommand, { OrganizationalUnitId: SECURITY_OU_ID })
+      .resolves({ OrganizationalUnit: { Id: SECURITY_OU_ID, Arn: SECURITY_OU_ARN } });
   });
 
   it('leaves accounts that are already in an OU untouched', async () => {
@@ -37,21 +42,26 @@ describe('security OU placement', () => {
 
     const response = await handler(createEvent(properties), context);
 
-    expect(response).toEqual({ PhysicalResourceId: 'security-ou-placement' });
+    expect(response).toEqual({ PhysicalResourceId: 'security-ou-placement', Data: { SecurityOuArn: SECURITY_OU_ARN } });
     expect(organizationsClientMock).not.toHaveReceivedCommand(ListOrganizationalUnitsForParentCommand);
     expect(organizationsClientMock).not.toHaveReceivedCommand(CreateOrganizationalUnitCommand);
     expect(organizationsClientMock).not.toHaveReceivedCommand(MoveAccountCommand);
   });
 
   it('creates the OU and moves accounts out of the root', async () => {
-    parentsOf({ [LOG_ARCHIVE]: ROOT_ID, [AUDIT]: ROOT_ID });
+    organizationsClientMock
+      .on(ListParentsCommand, { ChildId: LOG_ARCHIVE })
+      .resolvesOnce({ Parents: [{ Id: ROOT_ID }] })
+      .resolves({ Parents: [{ Id: SECURITY_OU_ID }] });
+    parentsOf({ [AUDIT]: ROOT_ID });
     organizationsClientMock
       .on(ListOrganizationalUnitsForParentCommand)
       .resolves({ OrganizationalUnits: [{ Id: 'ou-other', Name: 'Other' }] });
     organizationsClientMock.on(CreateOrganizationalUnitCommand).resolves({ OrganizationalUnit: { Id: SECURITY_OU_ID } });
 
-    await handler(createEvent(properties), context);
+    const response = await handler(createEvent(properties), context);
 
+    expect(response).toEqual({ PhysicalResourceId: 'security-ou-placement', Data: { SecurityOuArn: SECURITY_OU_ARN } });
     expect(organizationsClientMock).toHaveReceivedCommandWith(CreateOrganizationalUnitCommand, { ParentId: ROOT_ID, Name: 'Security' });
     for (const accountId of [LOG_ARCHIVE, AUDIT]) {
       expect(organizationsClientMock).toHaveReceivedCommandWith(MoveAccountCommand, {
