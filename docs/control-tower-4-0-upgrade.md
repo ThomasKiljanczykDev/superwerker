@@ -4,6 +4,9 @@ Runbook for moving an existing superwerker landing zone from 3.3 to 4.0 through 
 The landing zone is the CloudFormation resource `LandingZone` in the `ControlTower` nested stack.
 Do not upgrade it in the Control Tower console: CloudFormation would keep 3.3 and the next stack update would fail.
 
+Executed on this install on 2026-12-10: landing zone 3.3 → 4.0, `AWSControlTowerBaseline` 4.0 → 5.0 on every OU.
+Expected values below include what that run produced.
+
 ## What the release changes
 
 | Change | Where | Effect on deploy |
@@ -21,11 +24,13 @@ The new Config bucket gets the same values. The aggregator account is the Audit 
 
 What 4.0 changes in AWS, independent of this code:
 
-- Config data goes to a new bucket `aws-controltower-config-logs-*` in the Audit account. Existing data stays in the `aws-controltower-logs-*` bucket in Log Archive. CloudTrail keeps the existing bucket.
-- The Audit account becomes the AWS Config delegated administrator. A service-linked aggregator replaces `aws-controltower-ConfigAggregatorForOrganizations` (management account) and `aws-controltower-GuardRailsComplianceAggregator` (Audit). Both old aggregators and their two mandatory controls are deleted.
+- Config data goes to new `aws-controltower-config-*` buckets in the Audit account. Existing data stays in the `aws-controltower-logs-*` bucket in Log Archive. CloudTrail keeps the existing bucket.
+- The Audit account becomes the AWS Config delegated administrator. The service-linked aggregator `aws-controltower-ConfigAggregatorForOrganization` (Audit) replaces `aws-controltower-ConfigAggregatorForOrganizations` (management account) and `aws-controltower-GuardRailsComplianceAggregator` (Audit). The old aggregators are deleted.
+- Mandatory controls tied to the old Config setup are removed. On this install: enabled controls on the Security OU went from 23 to 12, and the 3 `AWSControlTower_*` Config rules in Log Archive and Audit were deleted.
+- The KMS key moves from the bucket to each account's Config delivery channel (`s3KmsKeyArn`). The new buckets use the default SSE-S3 encryption.
 - Config recording in member accounts continues only through an OU baseline: `AWSControlTowerBaseline` 5.0 (includes Config) or `ConfigBaseline`. The two are mutually exclusive on one OU. Until the OU baselines are updated, member accounts keep recording but snapshots and history are not delivered to S3 and the aggregator receives no data.
 - Drift notifications stop going to the SNS topic and go to EventBridge in the management account.
-- `AWSControlTowerConfigAggregatorRoleForOrganizations` is no longer required. The stack keeps it.
+- `AWSControlTowerConfigAggregatorRoleForOrganizations` is no longer used. The upgrade release keeps it; later releases delete it.
 
 ## Variables
 
@@ -121,6 +126,19 @@ Stop at any failing check.
    aws ssm get-parameters-by-path --path /superwerker/controltower > ssm-before.json
    ```
 
+   Record the enabled control IDs per OU. The upgrade removes mandatory controls, and this list is the only record of what was enabled:
+
+   ```sh
+   ROOT_ID=$(aws organizations list-roots --query 'Roots[0].Id' --output text)
+   for ou in $(aws organizations list-organizational-units-for-parent --parent-id "$ROOT_ID" \
+       --query 'OrganizationalUnits[].Arn' --output text); do
+     aws controltower list-enabled-controls --target-identifier "$ou" \
+       --query 'enabledControls[].controlIdentifier' --output text | tr '\t' '\n' | sort | sed "s#^#$ou #"
+   done | tee controls-before.txt
+   ```
+
+   For nested OUs, add their ARNs to the loop.
+
    `ct-baselines-before.txt` lists the OUs that need step 4. Expected today: 3 OUs at `4.0`.
 
 9. List governed OUs without `AWSControlTowerBaseline` that have detective controls. These need `ConfigBaseline` in step 4.3:
@@ -150,6 +168,26 @@ aws cloudformation describe-change-set --stack-name "$SW_STACK" --change-set-nam
 
 Open the nested change sets with `describe-change-set --change-set-name <ChangeSetId>` and check each item.
 
+The `Action` and `Replacement` columns alone are not enough.
+CDK provider framework code keys carry the release prefix (`1.3.0-tk.N/`), so every release lists the custom resources behind them as `Modify` with `Replacement` `Conditional`,
+including `GeneratedAuditAWSAccountEmail426CA952`, `GeneratedLogArchiveAWSAccountEmail92CF255B`, `LogArchiveAccount`, `AuditAccount` and `PrepareAccount`.
+Compare the live nested templates with the change set templates, with the release prefix normalised:
+
+```sh
+norm() { jq -S '.Resources | map_values(del(.Metadata))' | sed -E 's#[0-9]+\.[0-9]+\.[0-9]+-tk\.[0-9]+/##g'; }
+for cs in $(aws cloudformation describe-change-set --stack-name "$SW_STACK" --change-set-name ct-4-0 \
+    --query 'Changes[?ResourceChange.ChangeSetId].ResourceChange.ChangeSetId' --output text); do
+  stack=$(aws cloudformation describe-change-set --change-set-name "$cs" --query StackId --output text)
+  aws cloudformation get-template --stack-name "$stack" --query TemplateBody --output json | norm > live.json
+  aws cloudformation get-template --change-set-name "$cs" --query TemplateBody --output json | norm > new.json
+  echo "== $stack"
+  jq -rn --slurpfile a live.json --slurpfile b new.json \
+    '(($a[0] | keys) + ($b[0] | keys)) | unique[] | select($a[0][.] != $b[0][.])'
+done
+```
+
+The output lists the resources that really change per nested stack. Only resources from the table below may appear.
+
 Expected changes:
 
 | Stack | Logical ID | Action | Replacement |
@@ -164,10 +202,10 @@ Expected changes:
 
 Reject the change set if any of these holds:
 
-- Any `Replacement` is `True` or `Conditional`.
-- `GeneratedAuditAWSAccountEmail426CA952`, `GeneratedLogArchiveAWSAccountEmail92CF255B`, `LogArchiveAccount`, or `AuditAccount` appears.
-- `PrepareAccount` (`Custom::PrepareAccount`) appears.
-- A nested stack other than `ControlTower` and `Prepare` contains resource changes.
+- Any `Replacement` is `True`.
+- The normalised comparison lists a resource that is not in the table, for example
+  `GeneratedAuditAWSAccountEmail426CA952`, `GeneratedLogArchiveAWSAccountEmail92CF255B`, `LogArchiveAccount`, `AuditAccount` or `PrepareAccount`.
+- The normalised comparison lists a resource in a nested stack other than `ControlTower` and `Prepare`.
 
 Check the new manifest in the template:
 
@@ -197,7 +235,7 @@ aws controltower list-landing-zone-operations --max-results 1
 aws controltower get-landing-zone-operation --operation-identifier <id>
 ```
 
-Expected order: `AWSControlTowerCloudTrailRole` and `SecurityOuPlacement` complete, then `LandingZone` stays `UPDATE_IN_PROGRESS` for about 30–60 minutes.
+Expected order: `AWSControlTowerCloudTrailRole` and `SecurityOuPlacement` complete, then `LandingZone` stays `UPDATE_IN_PROGRESS`. It took about 35 minutes on this install.
 
 On failure the stack stops in `UPDATE_FAILED`:
 
@@ -252,7 +290,7 @@ aws controltower get-enabled-baseline --enabled-baseline-identifier <IdentityCen
   --query enabledBaselineDetails.statusSummary.status
 ```
 
-The update keeps all controls enabled on the OU. It cannot be rolled back.
+Each OU took 3–6 minutes on this install. The update keeps the controls enabled on the OU. It cannot be rolled back.
 
 ### 4.3 Enable `ConfigBaseline` where needed
 
@@ -269,8 +307,9 @@ aws controltower enable-baseline --baseline-identifier "$CONFIG_BASELINE" --base
 
 ### 4.4 Optional follow-ups
 
-- Delete the stale SSM parameter, which nothing reads any more:
-  `aws ssm delete-parameter --name /superwerker/controltower/version`
+- Delete the stale SSM parameters, which nothing reads any more:
+  `aws ssm delete-parameter --name /superwerker/controltower/version`, and after a release without the Sandbox OU parameter,
+  `aws ssm delete-parameter --name /superwerker/controltower/sandbox_ou_name`
 - To keep drift notifications, create an EventBridge rule in the management account on `source: aws.controltower` with an SNS or email target.
 
 ## 5. Verification
@@ -284,11 +323,13 @@ aws controltower enable-baseline --baseline-identifier "$CONFIG_BASELINE" --base
 | CloudTrail role | `aws iam list-role-policies` / `list-attached-role-policies --role-name AWSControlTowerCloudTrailRole` | no inline policy; `AWSControlTowerCloudTrailRolePolicy` attached |
 | CloudTrail to CloudWatch | `aws cloudtrail get-trail-status --name aws-controltower-BaselineCloudTrail --query '[IsLogging,LatestCloudWatchLogsDeliveryError]'` | `true`, `null` |
 | Config admin | `aws organizations list-delegated-administrators --service-principal config.amazonaws.com` | Audit account |
-| Config bucket (Audit account) | `aws s3api list-buckets --query "Buckets[?starts_with(Name,'aws-controltower-config')].Name"`, then `get-bucket-lifecycle-configuration` and `get-bucket-encryption` | expiration 90 days; SSE-KMS with `$KMS_KEY` |
-| Config in a member account | `aws configservice describe-delivery-channels`; `describe-configuration-recorder-status` | bucket `aws-controltower-config-logs-*`; `recording: true` |
-| Detective controls | member account: `aws configservice describe-config-rules --query 'length(ConfigRules)'` | same count as before the upgrade |
+| Config bucket (Audit account) | `aws s3api list-buckets --query "Buckets[?starts_with(Name,'aws-controltower-config')].Name"`, then `get-bucket-lifecycle-configuration` and `get-bucket-encryption` | expiration 90 days; SSE-S3 (`AES256`) |
+| Config in a member account | `aws configservice describe-delivery-channels`; `describe-configuration-recorder-status` | bucket `aws-controltower-config-*`, `s3KmsKeyArn` `$KMS_KEY`; `recording: true` |
+| Config aggregator | Audit account: `aws configservice describe-configuration-aggregators --query 'ConfigurationAggregators[].ConfigurationAggregatorName'` | `aws-controltower-ConfigAggregatorForOrganization`. The management account has none |
+| Enabled controls | re-run the loop from pre-check 8, `diff` against `controls-before.txt` | only removals of mandatory controls on the Security OU (23 → 12 on this install); other OUs unchanged |
+| Detective controls | member account: `aws configservice describe-config-rules --query 'length(ConfigRules)'` | same count as before the upgrade. Log Archive and Audit: 3 fewer (the `AWSControlTower_*` rules) |
 | Accounts unchanged | re-run the `describe-account` loop from pre-check 8, `diff` against `accounts-before.txt` | no difference |
-| SSM settings unchanged | `aws ssm get-parameters-by-path --path /superwerker/controltower`, `diff` against `ssm-before.json` | no difference |
+| SSM settings unchanged | `aws ssm get-parameters-by-path --path /superwerker/controltower`, `diff` against `ssm-before.json` | no difference, apart from parameters deleted in 4.4 |
 
 ## Irreversible
 
@@ -305,13 +346,13 @@ Reversible: the CloudTrail role policy, the `SecurityOuPlacement` resource, and 
 
 The template creates the landing zone at 4.0 directly. `SecurityOuPlacement` creates the OU named in
 `/superwerker/controltower/security_ou_name` and moves Log Archive and Audit into it before `LandingZone` is created, as 4.0 requires.
-4.0 does not create or register a Sandbox OU. `/superwerker/controltower/sandbox_ou_name` is still written but nothing reads it.
+4.0 does not create or register a Sandbox OU, and superwerker does not create one.
 
 ## Sources
 
 - [Landing zone v4.0 migration guide](https://docs.aws.amazon.com/controltower/latest/userguide/landing-zone-v4-migration-guide.html), [Key changes](https://docs.aws.amazon.com/controltower/latest/userguide/key-changes-lz-v4.html), [AWS Config updates](https://docs.aws.amazon.com/controltower/latest/userguide/config-updates-v4.html)
 - [Manifest for landing zone 4.0](https://docs.aws.amazon.com/controltower/latest/userguide/lz-api-launch.html), [API prerequisites](https://docs.aws.amazon.com/controltower/latest/userguide/lz-api-prereques.html)
 - [AWS::ControlTower::LandingZone](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-controltower-landingzone.html)
-- [AWSControlTowerCloudTrailRolePolicy](https://docs.aws.amazon.com/aws-managed-policy/latest/reference/AWSControlTowerCloudTrailRolePolicy.html), [Control Tower roles](https://docs.aws.amazon.com/controltower/latest/userguide/access-control-managing-permissions.html)
+- [AWSControlTowerCloudTrailRolePolicy](https://docs.aws.amazon.com/aws-managed-policy/latest/reference/AWSControlTowerCloudTrailRolePolicy.html), [Control Tower roles](https://docs.aws.amazon.com/controltower/latest/userguide/access-control-managing-permissions.html), [Config aggregator role](https://docs.aws.amazon.com/controltower/latest/userguide/roles-how.html)
 - [Types of baselines](https://docs.aws.amazon.com/controltower/latest/userguide/types-of-baselines.html), [Baseline compatibility](https://docs.aws.amazon.com/controltower/latest/userguide/table-of-baselines.html), [Baseline API examples](https://docs.aws.amazon.com/controltower/latest/userguide/baseline-api-examples.html)
 - [KMS key policy](https://docs.aws.amazon.com/controltower/latest/userguide/configure-kms-keys.html), [Release notes 2025](https://docs.aws.amazon.com/controltower/latest/userguide/2025-all.html)
