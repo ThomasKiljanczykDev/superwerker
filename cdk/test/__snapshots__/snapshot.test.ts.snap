@@ -2,6 +2,12 @@
 
 exports[`lambda runtimes > inventory matches snapshot 1`] = `
 {
+  "SuperwerkerStack/ControlTower/EbsSnapshotBlockPublicAccessTopLevelOusiscompleteF2FEB042": "nodejs26.x",
+  "SuperwerkerStack/ControlTower/EbsSnapshotBlockPublicAccessTopLevelOusonevent09561E92": "nodejs26.x",
+  "SuperwerkerStack/ControlTower/EbsSnapshotBlockPublicAccessTopLevelOusonouregistered4259A688": "nodejs26.x",
+  "SuperwerkerStack/ControlTower/EbsSnapshotBlockPublicAccessTopLevelOusproviderframeworkisComplete78FD60EB": "nodejs24.x",
+  "SuperwerkerStack/ControlTower/EbsSnapshotBlockPublicAccessTopLevelOusproviderframeworkonEventE347E649": "nodejs24.x",
+  "SuperwerkerStack/ControlTower/EbsSnapshotBlockPublicAccessTopLevelOusproviderframeworkonTimeoutDA863C68": "nodejs24.x",
   "SuperwerkerStack/ControlTower/superwerkersecurityouplacementproviderframeworkonEvent87C1481C": "nodejs24.x",
   "SuperwerkerStack/ControlTower/superwerkersecurityouplacementprovidersecurityouplacementoneventF37D5704": "nodejs26.x",
   "SuperwerkerStack/ControlTower/superwerkersuperwerkerbootstrapproviderframeworkonEvent4FEA0504": "nodejs24.x",
@@ -1057,6 +1063,1285 @@ exports[`templates > SuperwerkerStack/ControlTower matches snapshot 1`] = `
         },
       },
       "Type": "AWS::ControlTower::EnabledControl",
+    },
+    "EbsSnapshotBlockPublicAccessTopLevelOus93D3D181": {
+      "DeletionPolicy": "Delete",
+      "DependsOn": [
+        "EbsSnapshotBlockPublicAccessSecurityOu",
+      ],
+      "Properties": {
+        "ControlIdentifier": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition",
+              },
+              ":controlcatalog:::control/ek6wc2bmgzmho1kk6bn236mqt",
+            ],
+          ],
+        },
+        "ExcludedOuArns": [
+          {
+            "Fn::GetAtt": [
+              "SecurityOuPlacement9BF99593",
+              "SecurityOuArn",
+            ],
+          },
+        ],
+        "ServiceToken": {
+          "Fn::GetAtt": [
+            "EbsSnapshotBlockPublicAccessTopLevelOusproviderframeworkonEventE347E649",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "Custom::TopLevelOuControl",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "EbsSnapshotBlockPublicAccessTopLevelOusiscompleteF2FEB042": {
+      "DependsOn": [
+        "EbsSnapshotBlockPublicAccessSecurityOu",
+        "EbsSnapshotBlockPublicAccessTopLevelOusiscompleteServiceRoleDefaultPolicyBD505656",
+        "EbsSnapshotBlockPublicAccessTopLevelOusiscompleteServiceRole00FD5901",
+      ],
+      "Properties": {
+        "Code": {
+          "S3Bucket": {
+            "Fn::Sub": "cdk-hnb659fds-assets-\${AWS::AccountId}-\${AWS::Region}",
+          },
+          "S3Key": "ASSET_HASH.zip",
+        },
+        "Handler": "index.isComplete",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "EbsSnapshotBlockPublicAccessTopLevelOusiscompletelogsAFB72922",
+          },
+        },
+        "Role": {
+          "Fn::GetAtt": [
+            "EbsSnapshotBlockPublicAccessTopLevelOusiscompleteServiceRole00FD5901",
+            "Arn",
+          ],
+        },
+        "Runtime": "nodejs26.x",
+        "Timeout": 60,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "EbsSnapshotBlockPublicAccessTopLevelOusiscompleteServiceRole00FD5901": {
+      "DependsOn": [
+        "EbsSnapshotBlockPublicAccessSecurityOu",
+      ],
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition",
+                },
+                ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole",
+              ],
+            ],
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "EbsSnapshotBlockPublicAccessTopLevelOusiscompleteServiceRoleDefaultPolicyBD505656": {
+      "DependsOn": [
+        "EbsSnapshotBlockPublicAccessSecurityOu",
+      ],
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "controltower:GetControlOperation",
+              "Effect": "Allow",
+              "Resource": "*",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "EbsSnapshotBlockPublicAccessTopLevelOusiscompleteServiceRoleDefaultPolicyBD505656",
+        "Roles": [
+          {
+            "Ref": "EbsSnapshotBlockPublicAccessTopLevelOusiscompleteServiceRole00FD5901",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "EbsSnapshotBlockPublicAccessTopLevelOusiscompletelogsAFB72922": {
+      "DeletionPolicy": "Delete",
+      "DependsOn": [
+        "EbsSnapshotBlockPublicAccessSecurityOu",
+      ],
+      "Properties": {
+        "RetentionInDays": 30,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "EbsSnapshotBlockPublicAccessTopLevelOusonevent09561E92": {
+      "DependsOn": [
+        "EbsSnapshotBlockPublicAccessSecurityOu",
+        "EbsSnapshotBlockPublicAccessTopLevelOusoneventServiceRoleDefaultPolicyF685680E",
+        "EbsSnapshotBlockPublicAccessTopLevelOusoneventServiceRoleBAA65A1E",
+      ],
+      "Properties": {
+        "Code": {
+          "S3Bucket": {
+            "Fn::Sub": "cdk-hnb659fds-assets-\${AWS::AccountId}-\${AWS::Region}",
+          },
+          "S3Key": "ASSET_HASH.zip",
+        },
+        "Handler": "index.onEvent",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "EbsSnapshotBlockPublicAccessTopLevelOusoneventlogsE285751E",
+          },
+        },
+        "Role": {
+          "Fn::GetAtt": [
+            "EbsSnapshotBlockPublicAccessTopLevelOusoneventServiceRoleBAA65A1E",
+            "Arn",
+          ],
+        },
+        "Runtime": "nodejs26.x",
+        "Timeout": 300,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "EbsSnapshotBlockPublicAccessTopLevelOusoneventServiceRoleBAA65A1E": {
+      "DependsOn": [
+        "EbsSnapshotBlockPublicAccessSecurityOu",
+      ],
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition",
+                },
+                ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole",
+              ],
+            ],
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "EbsSnapshotBlockPublicAccessTopLevelOusoneventServiceRoleDefaultPolicyF685680E": {
+      "DependsOn": [
+        "EbsSnapshotBlockPublicAccessSecurityOu",
+      ],
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "controltower:ListEnabledControls",
+                "controltower:ListGuardrailsForTarget",
+                "controltower:EnableControl",
+                "controltower:EnableGuardrail",
+              ],
+              "Effect": "Allow",
+              "Resource": "*",
+            },
+            {
+              "Action": "controltower:TagResource",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition",
+                    },
+                    ":controltower:",
+                    {
+                      "Ref": "AWS::Region",
+                    },
+                    ":",
+                    {
+                      "Ref": "AWS::AccountId",
+                    },
+                    ":enabledcontrol/*",
+                  ],
+                ],
+              },
+            },
+            {
+              "Action": [
+                "organizations:DescribePolicy",
+                "organizations:ListPoliciesForTarget",
+                "organizations:ListTargetsForPolicy",
+              ],
+              "Effect": "Allow",
+              "Resource": "*",
+            },
+            {
+              "Action": [
+                "organizations:CreatePolicy",
+                "organizations:UpdatePolicy",
+                "organizations:AttachPolicy",
+                "organizations:DetachPolicy",
+              ],
+              "Condition": {
+                "StringEquals": {
+                  "organizations:PolicyType": "DECLARATIVE_POLICY_EC2",
+                },
+              },
+              "Effect": "Allow",
+              "Resource": "*",
+            },
+            {
+              "Action": [
+                "organizations:ListRoots",
+                "organizations:ListOrganizationalUnitsForParent",
+                "controltower:ListEnabledBaselines",
+                "controltower:ListManagedAccounts",
+                "controltower:ListManagedOrganizationalUnits",
+                "controltower:DisableGuardrail",
+              ],
+              "Effect": "Allow",
+              "Resource": "*",
+            },
+            {
+              "Action": "controltower:ListTagsForResource",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition",
+                    },
+                    ":controltower:",
+                    {
+                      "Ref": "AWS::Region",
+                    },
+                    ":",
+                    {
+                      "Ref": "AWS::AccountId",
+                    },
+                    ":enabledcontrol/*",
+                  ],
+                ],
+              },
+            },
+            {
+              "Action": "controltower:DisableControl",
+              "Condition": {
+                "StringEquals": {
+                  "aws:ResourceTag/superwerker:managed-by": "top-level-ou-control",
+                },
+              },
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition",
+                    },
+                    ":controltower:",
+                    {
+                      "Ref": "AWS::Region",
+                    },
+                    ":",
+                    {
+                      "Ref": "AWS::AccountId",
+                    },
+                    ":enabledcontrol/*",
+                  ],
+                ],
+              },
+            },
+            {
+              "Action": "organizations:DeletePolicy",
+              "Condition": {
+                "StringEquals": {
+                  "organizations:PolicyType": "DECLARATIVE_POLICY_EC2",
+                },
+              },
+              "Effect": "Allow",
+              "Resource": "*",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "EbsSnapshotBlockPublicAccessTopLevelOusoneventServiceRoleDefaultPolicyF685680E",
+        "Roles": [
+          {
+            "Ref": "EbsSnapshotBlockPublicAccessTopLevelOusoneventServiceRoleBAA65A1E",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "EbsSnapshotBlockPublicAccessTopLevelOusoneventlogsE285751E": {
+      "DeletionPolicy": "Delete",
+      "DependsOn": [
+        "EbsSnapshotBlockPublicAccessSecurityOu",
+      ],
+      "Properties": {
+        "RetentionInDays": 30,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "EbsSnapshotBlockPublicAccessTopLevelOusonouregistered4259A688": {
+      "DependsOn": [
+        "EbsSnapshotBlockPublicAccessSecurityOu",
+        "EbsSnapshotBlockPublicAccessTopLevelOusonouregisteredServiceRoleDefaultPolicy1D6A9877",
+        "EbsSnapshotBlockPublicAccessTopLevelOusonouregisteredServiceRoleAE7AF7E5",
+      ],
+      "Properties": {
+        "Code": {
+          "S3Bucket": {
+            "Fn::Sub": "cdk-hnb659fds-assets-\${AWS::AccountId}-\${AWS::Region}",
+          },
+          "S3Key": "ASSET_HASH.zip",
+        },
+        "Environment": {
+          "Variables": {
+            "CONTROL_IDENTIFIER": {
+              "Fn::Join": [
+                "",
+                [
+                  "arn:",
+                  {
+                    "Ref": "AWS::Partition",
+                  },
+                  ":controlcatalog:::control/ek6wc2bmgzmho1kk6bn236mqt",
+                ],
+              ],
+            },
+            "EXCLUDED_OU_ARNS": {
+              "Fn::GetAtt": [
+                "SecurityOuPlacement9BF99593",
+                "SecurityOuArn",
+              ],
+            },
+          },
+        },
+        "Handler": "index.onOuRegistered",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "EbsSnapshotBlockPublicAccessTopLevelOusonouregisteredlogs21ED1417",
+          },
+        },
+        "Role": {
+          "Fn::GetAtt": [
+            "EbsSnapshotBlockPublicAccessTopLevelOusonouregisteredServiceRoleAE7AF7E5",
+            "Arn",
+          ],
+        },
+        "Runtime": "nodejs26.x",
+        "Timeout": 60,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "EbsSnapshotBlockPublicAccessTopLevelOusonouregisteredServiceRoleAE7AF7E5": {
+      "DependsOn": [
+        "EbsSnapshotBlockPublicAccessSecurityOu",
+      ],
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition",
+                },
+                ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole",
+              ],
+            ],
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "EbsSnapshotBlockPublicAccessTopLevelOusonouregisteredServiceRoleDefaultPolicy1D6A9877": {
+      "DependsOn": [
+        "EbsSnapshotBlockPublicAccessSecurityOu",
+      ],
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "controltower:ListEnabledControls",
+                "controltower:ListGuardrailsForTarget",
+                "controltower:EnableControl",
+                "controltower:EnableGuardrail",
+              ],
+              "Effect": "Allow",
+              "Resource": "*",
+            },
+            {
+              "Action": "controltower:TagResource",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition",
+                    },
+                    ":controltower:",
+                    {
+                      "Ref": "AWS::Region",
+                    },
+                    ":",
+                    {
+                      "Ref": "AWS::AccountId",
+                    },
+                    ":enabledcontrol/*",
+                  ],
+                ],
+              },
+            },
+            {
+              "Action": [
+                "organizations:DescribePolicy",
+                "organizations:ListPoliciesForTarget",
+                "organizations:ListTargetsForPolicy",
+              ],
+              "Effect": "Allow",
+              "Resource": "*",
+            },
+            {
+              "Action": [
+                "organizations:CreatePolicy",
+                "organizations:UpdatePolicy",
+                "organizations:AttachPolicy",
+                "organizations:DetachPolicy",
+              ],
+              "Condition": {
+                "StringEquals": {
+                  "organizations:PolicyType": "DECLARATIVE_POLICY_EC2",
+                },
+              },
+              "Effect": "Allow",
+              "Resource": "*",
+            },
+            {
+              "Action": [
+                "organizations:ListRoots",
+                "organizations:ListParents",
+                "organizations:DescribeOrganizationalUnit",
+              ],
+              "Effect": "Allow",
+              "Resource": "*",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "EbsSnapshotBlockPublicAccessTopLevelOusonouregisteredServiceRoleDefaultPolicy1D6A9877",
+        "Roles": [
+          {
+            "Ref": "EbsSnapshotBlockPublicAccessTopLevelOusonouregisteredServiceRoleAE7AF7E5",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "EbsSnapshotBlockPublicAccessTopLevelOusonouregisteredlogs21ED1417": {
+      "DeletionPolicy": "Delete",
+      "DependsOn": [
+        "EbsSnapshotBlockPublicAccessSecurityOu",
+      ],
+      "Properties": {
+        "RetentionInDays": 30,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "EbsSnapshotBlockPublicAccessTopLevelOusouregistered7A41F13A": {
+      "DependsOn": [
+        "EbsSnapshotBlockPublicAccessSecurityOu",
+      ],
+      "Properties": {
+        "EventPattern": {
+          "detail": {
+            "eventName": [
+              "RegisterOrganizationalUnit",
+            ],
+            "serviceEventDetails": {
+              "registerOrganizationalUnitStatus": {
+                "state": [
+                  "SUCCEEDED",
+                ],
+              },
+            },
+          },
+          "detail-type": [
+            "AWS Service Event via CloudTrail",
+          ],
+          "source": [
+            "aws.controltower",
+          ],
+        },
+        "State": "ENABLED",
+        "Targets": [
+          {
+            "Arn": {
+              "Fn::GetAtt": [
+                "EbsSnapshotBlockPublicAccessTopLevelOusonouregistered4259A688",
+                "Arn",
+              ],
+            },
+            "Id": "Target0",
+          },
+        ],
+      },
+      "Type": "AWS::Events::Rule",
+    },
+    "EbsSnapshotBlockPublicAccessTopLevelOusouregisteredAllowEventRuleSuperwerkerStackControlTowerEbsSnapshotBlockPublicAccessTopLevelOusonouregisteredD57BA0A9AF2477C2": {
+      "DependsOn": [
+        "EbsSnapshotBlockPublicAccessSecurityOu",
+      ],
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "EbsSnapshotBlockPublicAccessTopLevelOusonouregistered4259A688",
+            "Arn",
+          ],
+        },
+        "Principal": "events.amazonaws.com",
+        "SourceArn": {
+          "Fn::GetAtt": [
+            "EbsSnapshotBlockPublicAccessTopLevelOusouregistered7A41F13A",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "AWS::Lambda::Permission",
+    },
+    "EbsSnapshotBlockPublicAccessTopLevelOusproviderframeworkisComplete78FD60EB": {
+      "DependsOn": [
+        "EbsSnapshotBlockPublicAccessSecurityOu",
+        "EbsSnapshotBlockPublicAccessTopLevelOusproviderframeworkisCompleteServiceRoleDefaultPolicy2E666FC2",
+        "EbsSnapshotBlockPublicAccessTopLevelOusproviderframeworkisCompleteServiceRole7288B82A",
+      ],
+      "Properties": {
+        "Code": {
+          "S3Bucket": {
+            "Fn::Sub": "cdk-hnb659fds-assets-\${AWS::AccountId}-\${AWS::Region}",
+          },
+          "S3Key": "ASSET_HASH.zip",
+        },
+        "Description": "AWS CDK resource provider framework - isComplete (SuperwerkerStack/ControlTower/EbsSnapshotBlockPublicAccessTopLevelOus/provider)",
+        "Environment": {
+          "Variables": {
+            "USER_IS_COMPLETE_FUNCTION_ARN": {
+              "Fn::GetAtt": [
+                "EbsSnapshotBlockPublicAccessTopLevelOusiscompleteF2FEB042",
+                "Arn",
+              ],
+            },
+            "USER_ON_EVENT_FUNCTION_ARN": {
+              "Fn::GetAtt": [
+                "EbsSnapshotBlockPublicAccessTopLevelOusonevent09561E92",
+                "Arn",
+              ],
+            },
+          },
+        },
+        "Handler": "framework.isComplete",
+        "LoggingConfig": {
+          "ApplicationLogLevel": "FATAL",
+          "LogFormat": "JSON",
+          "LogGroup": {
+            "Ref": "EbsSnapshotBlockPublicAccessTopLevelOusproviderlogs7F52F79E",
+          },
+        },
+        "Role": {
+          "Fn::GetAtt": [
+            "EbsSnapshotBlockPublicAccessTopLevelOusproviderframeworkisCompleteServiceRole7288B82A",
+            "Arn",
+          ],
+        },
+        "Runtime": "nodejs24.x",
+        "Timeout": 900,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "EbsSnapshotBlockPublicAccessTopLevelOusproviderframeworkisCompleteServiceRole7288B82A": {
+      "DependsOn": [
+        "EbsSnapshotBlockPublicAccessSecurityOu",
+      ],
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition",
+                },
+                ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole",
+              ],
+            ],
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "EbsSnapshotBlockPublicAccessTopLevelOusproviderframeworkisCompleteServiceRoleDefaultPolicy2E666FC2": {
+      "DependsOn": [
+        "EbsSnapshotBlockPublicAccessSecurityOu",
+      ],
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "lambda:InvokeFunction",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "EbsSnapshotBlockPublicAccessTopLevelOusonevent09561E92",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "EbsSnapshotBlockPublicAccessTopLevelOusonevent09561E92",
+                          "Arn",
+                        ],
+                      },
+                      ":*",
+                    ],
+                  ],
+                },
+              ],
+            },
+            {
+              "Action": "lambda:GetFunction",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "EbsSnapshotBlockPublicAccessTopLevelOusonevent09561E92",
+                  "Arn",
+                ],
+              },
+            },
+            {
+              "Action": "lambda:InvokeFunction",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "EbsSnapshotBlockPublicAccessTopLevelOusiscompleteF2FEB042",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "EbsSnapshotBlockPublicAccessTopLevelOusiscompleteF2FEB042",
+                          "Arn",
+                        ],
+                      },
+                      ":*",
+                    ],
+                  ],
+                },
+              ],
+            },
+            {
+              "Action": "lambda:GetFunction",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "EbsSnapshotBlockPublicAccessTopLevelOusiscompleteF2FEB042",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "EbsSnapshotBlockPublicAccessTopLevelOusproviderframeworkisCompleteServiceRoleDefaultPolicy2E666FC2",
+        "Roles": [
+          {
+            "Ref": "EbsSnapshotBlockPublicAccessTopLevelOusproviderframeworkisCompleteServiceRole7288B82A",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "EbsSnapshotBlockPublicAccessTopLevelOusproviderframeworkonEventE347E649": {
+      "DependsOn": [
+        "EbsSnapshotBlockPublicAccessSecurityOu",
+        "EbsSnapshotBlockPublicAccessTopLevelOusproviderframeworkonEventServiceRoleDefaultPolicy2481E13E",
+        "EbsSnapshotBlockPublicAccessTopLevelOusproviderframeworkonEventServiceRole167E4C58",
+      ],
+      "Properties": {
+        "Code": {
+          "S3Bucket": {
+            "Fn::Sub": "cdk-hnb659fds-assets-\${AWS::AccountId}-\${AWS::Region}",
+          },
+          "S3Key": "ASSET_HASH.zip",
+        },
+        "Description": "AWS CDK resource provider framework - onEvent (SuperwerkerStack/ControlTower/EbsSnapshotBlockPublicAccessTopLevelOus/provider)",
+        "Environment": {
+          "Variables": {
+            "USER_IS_COMPLETE_FUNCTION_ARN": {
+              "Fn::GetAtt": [
+                "EbsSnapshotBlockPublicAccessTopLevelOusiscompleteF2FEB042",
+                "Arn",
+              ],
+            },
+            "USER_ON_EVENT_FUNCTION_ARN": {
+              "Fn::GetAtt": [
+                "EbsSnapshotBlockPublicAccessTopLevelOusonevent09561E92",
+                "Arn",
+              ],
+            },
+            "WAITER_STATE_MACHINE_ARN": {
+              "Ref": "EbsSnapshotBlockPublicAccessTopLevelOusproviderwaiterstatemachineB412A794",
+            },
+          },
+        },
+        "Handler": "framework.onEvent",
+        "LoggingConfig": {
+          "ApplicationLogLevel": "FATAL",
+          "LogFormat": "JSON",
+          "LogGroup": {
+            "Ref": "EbsSnapshotBlockPublicAccessTopLevelOusproviderlogs7F52F79E",
+          },
+        },
+        "Role": {
+          "Fn::GetAtt": [
+            "EbsSnapshotBlockPublicAccessTopLevelOusproviderframeworkonEventServiceRole167E4C58",
+            "Arn",
+          ],
+        },
+        "Runtime": "nodejs24.x",
+        "Timeout": 900,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "EbsSnapshotBlockPublicAccessTopLevelOusproviderframeworkonEventServiceRole167E4C58": {
+      "DependsOn": [
+        "EbsSnapshotBlockPublicAccessSecurityOu",
+      ],
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition",
+                },
+                ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole",
+              ],
+            ],
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "EbsSnapshotBlockPublicAccessTopLevelOusproviderframeworkonEventServiceRoleDefaultPolicy2481E13E": {
+      "DependsOn": [
+        "EbsSnapshotBlockPublicAccessSecurityOu",
+      ],
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "lambda:InvokeFunction",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "EbsSnapshotBlockPublicAccessTopLevelOusonevent09561E92",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "EbsSnapshotBlockPublicAccessTopLevelOusonevent09561E92",
+                          "Arn",
+                        ],
+                      },
+                      ":*",
+                    ],
+                  ],
+                },
+              ],
+            },
+            {
+              "Action": "lambda:GetFunction",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "EbsSnapshotBlockPublicAccessTopLevelOusonevent09561E92",
+                  "Arn",
+                ],
+              },
+            },
+            {
+              "Action": "lambda:InvokeFunction",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "EbsSnapshotBlockPublicAccessTopLevelOusiscompleteF2FEB042",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "EbsSnapshotBlockPublicAccessTopLevelOusiscompleteF2FEB042",
+                          "Arn",
+                        ],
+                      },
+                      ":*",
+                    ],
+                  ],
+                },
+              ],
+            },
+            {
+              "Action": "lambda:GetFunction",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "EbsSnapshotBlockPublicAccessTopLevelOusiscompleteF2FEB042",
+                  "Arn",
+                ],
+              },
+            },
+            {
+              "Action": "states:StartExecution",
+              "Effect": "Allow",
+              "Resource": {
+                "Ref": "EbsSnapshotBlockPublicAccessTopLevelOusproviderwaiterstatemachineB412A794",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "EbsSnapshotBlockPublicAccessTopLevelOusproviderframeworkonEventServiceRoleDefaultPolicy2481E13E",
+        "Roles": [
+          {
+            "Ref": "EbsSnapshotBlockPublicAccessTopLevelOusproviderframeworkonEventServiceRole167E4C58",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "EbsSnapshotBlockPublicAccessTopLevelOusproviderframeworkonTimeoutDA863C68": {
+      "DependsOn": [
+        "EbsSnapshotBlockPublicAccessSecurityOu",
+        "EbsSnapshotBlockPublicAccessTopLevelOusproviderframeworkonTimeoutServiceRoleDefaultPolicy3DDEF89F",
+        "EbsSnapshotBlockPublicAccessTopLevelOusproviderframeworkonTimeoutServiceRoleEB34744A",
+      ],
+      "Properties": {
+        "Code": {
+          "S3Bucket": {
+            "Fn::Sub": "cdk-hnb659fds-assets-\${AWS::AccountId}-\${AWS::Region}",
+          },
+          "S3Key": "ASSET_HASH.zip",
+        },
+        "Description": "AWS CDK resource provider framework - onTimeout (SuperwerkerStack/ControlTower/EbsSnapshotBlockPublicAccessTopLevelOus/provider)",
+        "Environment": {
+          "Variables": {
+            "USER_IS_COMPLETE_FUNCTION_ARN": {
+              "Fn::GetAtt": [
+                "EbsSnapshotBlockPublicAccessTopLevelOusiscompleteF2FEB042",
+                "Arn",
+              ],
+            },
+            "USER_ON_EVENT_FUNCTION_ARN": {
+              "Fn::GetAtt": [
+                "EbsSnapshotBlockPublicAccessTopLevelOusonevent09561E92",
+                "Arn",
+              ],
+            },
+          },
+        },
+        "Handler": "framework.onTimeout",
+        "LoggingConfig": {
+          "ApplicationLogLevel": "FATAL",
+          "LogFormat": "JSON",
+          "LogGroup": {
+            "Ref": "EbsSnapshotBlockPublicAccessTopLevelOusproviderlogs7F52F79E",
+          },
+        },
+        "Role": {
+          "Fn::GetAtt": [
+            "EbsSnapshotBlockPublicAccessTopLevelOusproviderframeworkonTimeoutServiceRoleEB34744A",
+            "Arn",
+          ],
+        },
+        "Runtime": "nodejs24.x",
+        "Timeout": 900,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "EbsSnapshotBlockPublicAccessTopLevelOusproviderframeworkonTimeoutServiceRoleDefaultPolicy3DDEF89F": {
+      "DependsOn": [
+        "EbsSnapshotBlockPublicAccessSecurityOu",
+      ],
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "lambda:InvokeFunction",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "EbsSnapshotBlockPublicAccessTopLevelOusonevent09561E92",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "EbsSnapshotBlockPublicAccessTopLevelOusonevent09561E92",
+                          "Arn",
+                        ],
+                      },
+                      ":*",
+                    ],
+                  ],
+                },
+              ],
+            },
+            {
+              "Action": "lambda:GetFunction",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "EbsSnapshotBlockPublicAccessTopLevelOusonevent09561E92",
+                  "Arn",
+                ],
+              },
+            },
+            {
+              "Action": "lambda:InvokeFunction",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "EbsSnapshotBlockPublicAccessTopLevelOusiscompleteF2FEB042",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "EbsSnapshotBlockPublicAccessTopLevelOusiscompleteF2FEB042",
+                          "Arn",
+                        ],
+                      },
+                      ":*",
+                    ],
+                  ],
+                },
+              ],
+            },
+            {
+              "Action": "lambda:GetFunction",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "EbsSnapshotBlockPublicAccessTopLevelOusiscompleteF2FEB042",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "EbsSnapshotBlockPublicAccessTopLevelOusproviderframeworkonTimeoutServiceRoleDefaultPolicy3DDEF89F",
+        "Roles": [
+          {
+            "Ref": "EbsSnapshotBlockPublicAccessTopLevelOusproviderframeworkonTimeoutServiceRoleEB34744A",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "EbsSnapshotBlockPublicAccessTopLevelOusproviderframeworkonTimeoutServiceRoleEB34744A": {
+      "DependsOn": [
+        "EbsSnapshotBlockPublicAccessSecurityOu",
+      ],
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition",
+                },
+                ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole",
+              ],
+            ],
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "EbsSnapshotBlockPublicAccessTopLevelOusproviderlogs7F52F79E": {
+      "DeletionPolicy": "Delete",
+      "DependsOn": [
+        "EbsSnapshotBlockPublicAccessSecurityOu",
+      ],
+      "Properties": {
+        "RetentionInDays": 30,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "EbsSnapshotBlockPublicAccessTopLevelOusproviderwaiterstatemachineB412A794": {
+      "DependsOn": [
+        "EbsSnapshotBlockPublicAccessSecurityOu",
+        "EbsSnapshotBlockPublicAccessTopLevelOusproviderwaiterstatemachineRoleDefaultPolicy1AD7F31C",
+        "EbsSnapshotBlockPublicAccessTopLevelOusproviderwaiterstatemachineRole707D31C2",
+      ],
+      "Properties": {
+        "DefinitionString": {
+          "Fn::Join": [
+            "",
+            [
+              "{"StartAt":"framework-isComplete-task","States":{"framework-isComplete-task":{"End":true,"Retry":[{"ErrorEquals":["States.ALL"],"IntervalSeconds":30,"MaxAttempts":120,"BackoffRate":1}],"Catch":[{"ErrorEquals":["States.ALL"],"Next":"framework-onTimeout-task"}],"Type":"Task","Resource":"",
+              {
+                "Fn::GetAtt": [
+                  "EbsSnapshotBlockPublicAccessTopLevelOusproviderframeworkisComplete78FD60EB",
+                  "Arn",
+                ],
+              },
+              ""},"framework-onTimeout-task":{"End":true,"Type":"Task","Resource":"",
+              {
+                "Fn::GetAtt": [
+                  "EbsSnapshotBlockPublicAccessTopLevelOusproviderframeworkonTimeoutDA863C68",
+                  "Arn",
+                ],
+              },
+              ""}}}",
+            ],
+          ],
+        },
+        "RoleArn": {
+          "Fn::GetAtt": [
+            "EbsSnapshotBlockPublicAccessTopLevelOusproviderwaiterstatemachineRole707D31C2",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "AWS::StepFunctions::StateMachine",
+    },
+    "EbsSnapshotBlockPublicAccessTopLevelOusproviderwaiterstatemachineRole707D31C2": {
+      "DependsOn": [
+        "EbsSnapshotBlockPublicAccessSecurityOu",
+      ],
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "states.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "EbsSnapshotBlockPublicAccessTopLevelOusproviderwaiterstatemachineRoleDefaultPolicy1AD7F31C": {
+      "DependsOn": [
+        "EbsSnapshotBlockPublicAccessSecurityOu",
+      ],
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "lambda:InvokeFunction",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "EbsSnapshotBlockPublicAccessTopLevelOusproviderframeworkisComplete78FD60EB",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "EbsSnapshotBlockPublicAccessTopLevelOusproviderframeworkisComplete78FD60EB",
+                          "Arn",
+                        ],
+                      },
+                      ":*",
+                    ],
+                  ],
+                },
+              ],
+            },
+            {
+              "Action": "lambda:InvokeFunction",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "EbsSnapshotBlockPublicAccessTopLevelOusproviderframeworkonTimeoutDA863C68",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "EbsSnapshotBlockPublicAccessTopLevelOusproviderframeworkonTimeoutDA863C68",
+                          "Arn",
+                        ],
+                      },
+                      ":*",
+                    ],
+                  ],
+                },
+              ],
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "EbsSnapshotBlockPublicAccessTopLevelOusproviderwaiterstatemachineRoleDefaultPolicy1AD7F31C",
+        "Roles": [
+          {
+            "Ref": "EbsSnapshotBlockPublicAccessTopLevelOusproviderwaiterstatemachineRole707D31C2",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
     },
     "LandingZone": {
       "DeletionPolicy": "Delete",

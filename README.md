@@ -11,6 +11,7 @@ What is trimmed or changed compared to upstream:
 - The service control policy only contains `PreventLeavingOrganization`. The Security Hub and Backup protection statements are gone.
 - The Prepare stack no longer creates a KMS key for Control Tower. A fresh install creates one on demand when `/superwerker/controltower/kms_key` is not set yet.
 - Public sharing of SSM documents is blocked in every account and governed region, including accounts created later (Security Hub SSM.7). Removing superwerker leaves the setting in place.
+- Public sharing of EBS snapshots is blocked on every top-level OU registered with Control Tower (CT.EC2.PV.7), including OUs registered later. See [docs/adrs/ebs-snapshot-block-public-access.md](docs/adrs/ebs-snapshot-block-public-access.md).
 - Centralized root access is enabled for member accounts, and their root user credentials are deleted (Security Hub IAM.6 and IAM.9). `RemoveMemberRootCredentials` (default `Yes`) opts out of the deletion. Removing superwerker leaves both in place. See [docs/adrs/root-access.md](docs/adrs/root-access.md).
 - Toolchain: a pnpm workspace instead of yarn (see [DEVELOPMENT.md](DEVELOPMENT.md)), Node.js 26 and Python 3.14 Lambda runtimes (CDK provider framework functions keep aws-cdk-lib's default Node.js runtime), vitest.
 - The S3 bucket for Lambda code and nested templates is configurable at synth time (`SUPERWERKER_ASSET_BUCKET` or `-c assetBucketName=...`, default is upstream's `superwerker-resources-${AWS::Region}`, which this fork does not publish to).
@@ -79,7 +80,7 @@ Superwerker configures the following AWS services and features in a fully automa
 5. Secure mailboxes and service catalogue aliases for all root accounts
 6. [Block public sharing of SSM documents](https://docs.aws.amazon.com/securityhub/latest/userguide/ssm-controls.html#ssm-7) (Security Hub SSM.7) in all accounts and governed regions
 7. [Centralized root access](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_root-enable-root-access.html) for member accounts, with their root user credentials deleted (Security Hub IAM.6 and IAM.9)
-8. [Block public sharing of EBS snapshots](https://docs.aws.amazon.com/controltower/latest/controlreference/ct-ec2-pv-7.html) (Control Tower CT.EC2.PV.7) on the Security OU. superwerker manages no other OU; enable the control on workload OUs in the Control Tower console
+8. [Block public sharing of EBS snapshots](https://docs.aws.amazon.com/controltower/latest/controlreference/ct-ec2-pv-7.html) (Control Tower CT.EC2.PV.7) on every top-level OU registered with Control Tower, including OUs registered later. See [docs/adrs/ebs-snapshot-block-public-access.md](docs/adrs/ebs-snapshot-block-public-access.md)
 
 ### Say what again? (the non-technical what's included)
 

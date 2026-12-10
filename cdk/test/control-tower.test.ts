@@ -27,3 +27,57 @@ describe('CT.EC2.PV.7 EBS snapshot block public access', () => {
     });
   });
 });
+
+describe('CT.EC2.PV.7 on the other top-level OUs', () => {
+  const [placementId] = Object.keys(resources).filter((id) => resources[id]?.Type === 'Custom::SecurityOuPlacement');
+  const [securityOuControlId] = Object.keys(resources).filter((id) => resources[id]?.Type === 'AWS::ControlTower::EnabledControl');
+
+  test('custom resource excludes the Security OU and runs after its control', () => {
+    template.hasResource('Custom::TopLevelOuControl', {
+      Properties: {
+        ControlIdentifier: { 'Fn::Join': ['', ['arn:', { Ref: 'AWS::Partition' }, ':controlcatalog:::control/ek6wc2bmgzmho1kk6bn236mqt']] },
+        ExcludedOuArns: [{ 'Fn::GetAtt': [placementId, 'SecurityOuArn'] }],
+      },
+      DependsOn: Match.arrayWith([securityOuControlId]),
+    });
+  });
+
+  test('rule forwards successful OU registrations', () => {
+    template.hasResourceProperties('AWS::Events::Rule', {
+      EventPattern: {
+        source: ['aws.controltower'],
+        'detail-type': ['AWS Service Event via CloudTrail'],
+        detail: {
+          eventName: ['RegisterOrganizationalUnit'],
+          serviceEventDetails: { registerOrganizationalUnitStatus: { state: ['SUCCEEDED'] } },
+        },
+      },
+    });
+  });
+
+  test('DisableControl is limited to controls with the owner tag', () => {
+    template.hasResourceProperties('AWS::IAM::Policy', {
+      PolicyDocument: {
+        Statement: Match.arrayWith([
+          Match.objectLike({
+            Action: 'controltower:DisableControl',
+            Condition: { StringEquals: { 'aws:ResourceTag/superwerker:managed-by': 'top-level-ou-control' } },
+          }),
+        ]),
+      },
+    });
+  });
+
+  test('policy writes are limited to EC2 declarative policies', () => {
+    template.hasResourceProperties('AWS::IAM::Policy', {
+      PolicyDocument: {
+        Statement: Match.arrayWith([
+          Match.objectLike({
+            Action: Match.arrayWith(['organizations:CreatePolicy', 'organizations:AttachPolicy']),
+            Condition: { StringEquals: { 'organizations:PolicyType': 'DECLARATIVE_POLICY_EC2' } },
+          }),
+        ]),
+      },
+    });
+  });
+});

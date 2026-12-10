@@ -7,6 +7,7 @@ import { Construct } from 'constructs';
 import { defaultCfnResource } from '../constructs/cfn';
 import { SecurityOuPlacement } from '../constructs/security-ou-placement';
 import { SuperwerkerBootstrap } from '../constructs/superwerker-bootstrap';
+import { TopLevelOuControl } from '../constructs/top-level-ou-control';
 import { PrepareStack } from './prepare';
 
 export class ControlTowerStack extends NestedStack {
@@ -201,12 +202,22 @@ export class ControlTowerStack extends NestedStack {
 
     // CT.EC2.PV.7: declarative policy setting EBS snapshot block public access to block_all_sharing.
     // https://docs.aws.amazon.com/controltower/latest/controlreference/ct-ec2-pv-7.html
-    // Control Tower targets OUs only. superwerker knows no OU besides the Security OU.
+    // Control Tower targets OUs only, not the root. Accounts in nested OUs inherit the policy.
+    const ebsSnapshotBlockPublicAccessControl = `arn:${this.partition}:controlcatalog:::control/${ControlTowerStack.ebsSnapshotBlockPublicAccessControlId}`;
     const ebsSnapshotBlockPublicAccess = new CfnEnabledControl(this, 'EbsSnapshotBlockPublicAccessSecurityOu', {
-      controlIdentifier: `arn:${this.partition}:controlcatalog:::control/${ControlTowerStack.ebsSnapshotBlockPublicAccessControlId}`,
+      controlIdentifier: ebsSnapshotBlockPublicAccessControl,
       targetIdentifier: securityOuPlacement.securityOuArn,
     });
     ebsSnapshotBlockPublicAccess.node.addDependency(landingZone);
+
+    // superwerker creates only the Security OU; the other top-level OUs are found at deploy time and on registration.
+    const ebsSnapshotBlockPublicAccessTopLevelOus = new TopLevelOuControl(this, 'EbsSnapshotBlockPublicAccessTopLevelOus', {
+      controlIdentifier: ebsSnapshotBlockPublicAccessControl,
+      policyType: 'DECLARATIVE_POLICY_EC2',
+      excludedOuArns: [securityOuPlacement.securityOuArn],
+    });
+    // Sequential with the Security OU control, so the two never run concurrent control operations.
+    ebsSnapshotBlockPublicAccessTopLevelOus.node.addDependency(ebsSnapshotBlockPublicAccess);
 
     //create function to trigger enabling of features after landing zone has been installed
     const superwerkerBootstrap = new SuperwerkerBootstrap(this, 'SuperwerkerBootstrap');
