@@ -28,19 +28,6 @@ function delete_sw_buckets() {
         echo "Deleting bucket $BUCKET"
         aws s3 rb s3://"$BUCKET"
     done
-
-    # Bucket must be empty else the superwerker backup stack which rolls out an aws conformance pack fails beacuse the bucket is not empty
-    echo "Deleting backup buckets with prefix 'awsconfigconforms'"
-    BUCKETS=$(aws s3api list-buckets --query 'Buckets[?starts_with(Name, `awsconfigconforms`)].Name' --output text)
-
-    for BUCKET in $BUCKETS; do
-        echo "Empting bucket $BUCKET"
-        aws s3 rm s3://"$BUCKET" --recursive
-
-        echo "Deleting bucket $BUCKET"
-        aws s3 rb s3://"$BUCKET"
-    done
-    
 }
 
 function delete_sw_stack() {
@@ -107,47 +94,6 @@ function delete_sw_ssm() {
     done
 }
 
-function delete_sw_guard_duty() {
-    # Must deregister the audit account as guard duty adminstrator and delete the detector so new superwerker installation can register Guard Duty with new Audit Account
-    echo "Deleting guard duty config"
-    
-    ACC=$1
-    echo "Deregistering Audit Account $ACC as delegated guardduty administrator"
-    aws organizations deregister-delegated-administrator --account-id "$ACC" --service-principal guardduty.amazonaws.com || true
-    echo "Waiting until admin account is deregistered..."
-    while admin=$(aws organizations list-delegated-administrators --service-principal guardduty.amazonaws.com --query DelegatedAdministrators.Id --output text); do
-        if [[ "$admin" == "None" ]]; then
-            echo "Admin account is deregistered"
-            break;
-        fi
-    done
-
-    DETECTORS=$(aws guardduty list-detectors --query 'DetectorIds[]' --output text)
-    echo "Config Detectors:"
-    echo "$DETECTORS"
-
-    for DETECTOR in $DETECTORS; do
-        echo "Deleting Detector $DETECTOR"
-        while ! aws guardduty delete-detector --detector-id "$DETECTOR" 2>/dev/null; do sleep 1; done
-    done
-}
-
-function delete_sw_security_hub() {
-    # Must deregister the audit account as security hub adminstrator
-    echo "Deleting security hub config"
-    
-    ACC=$1
-    echo "Deregistering Audit Account $ACC as delegated security hub administrator"
-    aws organizations deregister-delegated-administrator --account-id "$ACC" --service-principal securityhub.amazonaws.com || true
-    echo "Waiting until admin account is deregistered..."
-    while admin=$(aws organizations list-delegated-administrators --service-principal securityhub.amazonaws.com --query DelegatedAdministrators.Id --output text); do
-        if [[ "$admin" == "None" ]]; then
-            echo "Admin account is deregistered"
-            break;
-        fi
-    done
-}
-
 function delete_ct_sso() {
     # Currently not implemented since no API is available for this, not necessary for cleanup accoring to AWS documentation
     echo "Deleting identity center configuration"
@@ -167,8 +113,8 @@ function delete_ct_cloudwatch_resources(){
 }
 
 function delete_ct_organization_units() {
-    # Controltower fails if there is an existing 'Security' or 'Sandbox' OU
-    # Thats why the 'Log Archive' and 'Audit' accounts are moved to the 'Suspended' OU and the Security and Sandbox OU are deleted
+    # Controltower fails if there is an existing 'Security' OU
+    # Thats why the 'Log Archive' and 'Audit' accounts are moved to the 'Suspended' OU and the Security OU is deleted
     # The Accounts are suspended by a seperate automation due to the max % of accounts that can be suspended at once
     # We are not reusing the existing 'Log Archive' and 'Audit' accounts, because we want to test the end-to-end installation of superwerker
 
@@ -183,13 +129,6 @@ function delete_ct_organization_units() {
     else
         echo "Suspended OU already exists, skipping creation"
     fi
-
-    SANDBOX_IDS=$(aws organizations list-organizational-units-for-parent --parent-id "$ROOT_ID" | jq -r '.OrganizationalUnits | .[] | select(.Name=="Sandbox") | .Id')
-
-    for SANDBOX_ID in $SANDBOX_IDS; do
-        echo "Deleting Sandbox OU"
-        aws organizations delete-organizational-unit --organizational-unit-id "$SANDBOX_ID"
-    done
 
     SECURITY_ID=$(aws organizations list-organizational-units-for-parent --parent-id "$ROOT_ID" | jq -r '.OrganizationalUnits | .[] | select(.Name=="Security") | .Id')
 
@@ -209,24 +148,6 @@ function delete_ct_organization_units() {
     aws organizations delete-organizational-unit --organizational-unit-id "$SECURITY_ID"
     
 }
-
-function delete_sw_backup_stacksets() {
-    # Cleanup stack set instances before deleting the backup stack set
-    # this should prevent errors with stack set instances for suspended accounts not being cleaned up automatically when deleting the stack set
-    echo "Deleting Backup Stacksets"
-
-    ROOT_ID=$(aws organizations list-roots | jq -r '.Roots | .[] | .Id')
-    SUSPENDED_ID=$(aws organizations list-organizational-units-for-parent --parent-id "$ROOT_ID" | jq -r '.OrganizationalUnits | .[] | select(.Name=="Suspended") | .Id')
-
-    STACK_SETS=$(aws cloudformation list-stack-sets --status ACTIVE --query 'Summaries[?starts_with(StackSetName, `superwerker-backup`)].StackSetName' --no-paginate  --output text) || true
-    
-    for STACK_SET in $STACK_SETS; do
-
-        aws cloudformation delete-stack-instances --stack-set-name "$STACK_SET" --deployment-targets OrganizationalUnitIds="$SUSPENDED_ID" --regions "$AWS_DEFAULT_REGION" --retain-stacks --output text --no-cli-pager
-
-    done
-
- }
 
 function delete_ct_stacksets() {
     # Currently not implemented, not explictly necessary for cleanup according to AWS documentation
@@ -292,7 +213,6 @@ function delete_ct_principal() {
 function create_config_recorder() {
     # must create config recorders in Log Archive and Audit account because they are gone after control tower is decomissioned
     # this is needed so the next installation of superwerker will work if accounts have not be suspeded (due to the max % of accounts that can be suspended at once we can guarantee that all accounts are suspended at all times)
-    # the backup stack creates an organization conformance pack which is rolled out to all account (except the master and suspended account), but fails if the account has no config recorder
         
     ACC=$1
     echo "Creating config recorder in account $ACC"
@@ -359,14 +279,10 @@ function main () {
         if [ "$ACCOUNT_ID" == "$MASTER_ACCOUNT_ID" ]; then
                 echo "Deleting superwerker resources"
                 delete_sw_buckets
-                delete_sw_backup_stacksets
                 delete_sw_stack
                 delete_sw_cloudwatch_resources
                 delete_sw_ses
                 delete_sw_ssm
-
-                delete_sw_guard_duty "$AUDIT_ACCOUNT"
-                delete_sw_security_hub "$AUDIT_ACCOUNT"
 
                 echo "Deleting controltower resources"
                 delete_ct_sso
