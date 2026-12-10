@@ -106,8 +106,16 @@ function delete_ct_organization_units() {
     # The Accounts are suspended by a separate automation due to the max % of accounts that can be suspended at once
     # We are not reusing the existing 'Log Archive' and 'Audit' accounts, because we want to test the end-to-end installation of superwerker
 
-    echo "Deleting controltower organization units 'Security' and 'Sandbox' and moving 'audit' and 'log archive' to 'suspended' OU"
     ROOT_ID=$(aws organizations list-roots | jq -r '.Roots | .[] | .Id')
+
+    SECURITY_ID=$(aws organizations list-organizational-units-for-parent --parent-id "$ROOT_ID" | jq -r '.OrganizationalUnits | .[] | select(.Name=="Security") | .Id')
+
+    if [ -z "$SECURITY_ID" ]; then
+        echo "No Security OU found, skipping organization unit cleanup"
+        return
+    fi
+
+    echo "Moving 'Audit' and 'Log Archive' accounts to 'Suspended' OU and deleting 'Security' OU"
 
     SUSPENDED_ID=$(aws organizations list-organizational-units-for-parent --parent-id "$ROOT_ID" | jq -r '.OrganizationalUnits | .[] | select(.Name=="Suspended") | .Id')
 
@@ -118,23 +126,22 @@ function delete_ct_organization_units() {
         echo "Suspended OU already exists, skipping creation"
     fi
 
-    SECURITY_ID=$(aws organizations list-organizational-units-for-parent --parent-id "$ROOT_ID" | jq -r '.OrganizationalUnits | .[] | select(.Name=="Security") | .Id')
-
-    # get aws account with name 'Audit'
     AUDIT_ACCOUNT=$(aws organizations list-accounts-for-parent --parent-id "$SECURITY_ID" | jq -r '.Accounts | .[] | select(.Name=="Audit") | .Id')
 
-    # get aws account with name 'Audit'
     LOG_ACCOUNT=$(aws organizations list-accounts-for-parent --parent-id "$SECURITY_ID" | jq -r '.Accounts | .[] | select(.Name=="Log Archive") | .Id')
 
-    echo "Moving 'Audit' account to Suspended OU"
-    aws organizations move-account --account-id "$AUDIT_ACCOUNT" --source-parent-id "$SECURITY_ID" --destination-parent-id "$SUSPENDED_ID"
+    if [ -n "$AUDIT_ACCOUNT" ]; then
+        echo "Moving 'Audit' account to Suspended OU"
+        aws organizations move-account --account-id "$AUDIT_ACCOUNT" --source-parent-id "$SECURITY_ID" --destination-parent-id "$SUSPENDED_ID"
+    fi
 
-    echo "Moving 'Log Archive' account to Suspended OU"
-    aws organizations move-account --account-id "$LOG_ACCOUNT" --source-parent-id "$SECURITY_ID" --destination-parent-id "$SUSPENDED_ID"
+    if [ -n "$LOG_ACCOUNT" ]; then
+        echo "Moving 'Log Archive' account to Suspended OU"
+        aws organizations move-account --account-id "$LOG_ACCOUNT" --source-parent-id "$SECURITY_ID" --destination-parent-id "$SUSPENDED_ID"
+    fi
 
     echo "Deleting Security OU"
     aws organizations delete-organizational-unit --organizational-unit-id "$SECURITY_ID"
-    
 }
 
 function delete_ct_kms() {
@@ -202,15 +209,6 @@ function main () {
     else
         echo "LZA check failed, aborting cleanup, you must delete LZA resources first."
         exit 1
-    fi
-
-    ROOT_ID=$(aws organizations list-roots | jq -r '.Roots | .[] | .Id')
-
-    SECURITY_OU_ID=$(aws organizations list-organizational-units-for-parent --parent-id "$ROOT_ID" | jq -r '.OrganizationalUnits | .[] | select(.Name=="Security") | .Id')
-    
-    if [ -z "${SECURITY_OU_ID}" ]; then
-        echo "No Security OU found. Exiting."
-        return
     fi
 
     echo "Deleting superwerker resources"
