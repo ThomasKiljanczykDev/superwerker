@@ -77,6 +77,42 @@ export class NotificationsStack extends NestedStack {
 
     notificationOpsItemCreatedRule.addTarget(new LambdaFunction(notificationOpsItemCreatedFn));
 
+    // Landing zone >= 4.0 sends drift notifications to EventBridge in the management account instead of the
+    // Control Tower SNS topic: https://docs.aws.amazon.com/controltower/latest/userguide/governance-drift.html#eventbridge-creation
+    const notificationDriftDetectedFn = new NodejsFunction(this, 'NotificationDriftDetected', {
+      ...nodejsBundling,
+      entry: path.join(import.meta.dirname, '..', 'functions', 'notification-drift-detected.ts'),
+      handler: 'handler',
+      runtime: lambda.Runtime.NODEJS_26_X,
+      logGroup: functionLogGroup(this, 'NotificationDriftDetectedLogs'),
+      timeout: Duration.seconds(30),
+      environment: {
+        TOPIC_ARN: notificationTopic.topicArn,
+      },
+    });
+    const notificationDriftDetectedRole = notificationDriftDetectedFn.role;
+    if (!notificationDriftDetectedRole) {
+      throw new Error('NotificationDriftDetected has no execution role');
+    }
+
+    notificationTopic.addToResourcePolicy(
+      new iam.PolicyStatement({
+        actions: ['sns:Publish'],
+        resources: [notificationTopic.topicArn],
+        principals: [new ArnPrincipal(notificationDriftDetectedRole.roleArn)],
+        effect: iam.Effect.ALLOW,
+      }),
+    );
+
+    const notificationDriftDetectedRule = new events.Rule(this, 'NotificationDriftDetectedRule', {
+      eventPattern: {
+        source: ['aws.controltower'],
+        detailType: ['Drift Detected'],
+      },
+    });
+
+    notificationDriftDetectedRule.addTarget(new LambdaFunction(notificationDriftDetectedFn));
+
     new CfnOutput(this, 'NotificationTopicArn', {
       description: 'Notification topic ARN for ops center creation events',
       value: notificationTopic.topicArn,
