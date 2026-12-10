@@ -2806,7 +2806,8 @@ Resources:
                       function(event, context)
                   except Exception as e:
                       print(e)
-                      print(event)
+                      # The event carries the presigned ResponseURL; log identifiers only.
+                      print('RequestType: {} LogicalResourceId: {} RequestId: {}'.format(event.get('RequestType'), event.get('LogicalResourceId'), event.get('RequestId')))
                       cfnresponse.send(event, context, cfnresponse.FAILED, {})
 
               return catch
@@ -2950,9 +2951,11 @@ Resources:
 
           def handler(event, context):
 
+              # The SES event holds root mail addresses (source, destination, headers); log message IDs only.
               log({
-                'event': event,
+                'ids': [r['ses']['mail']['messageId'] for r in event['Records']],
                 'level': 'debug',
+                'msg': 'received mail',
               })
 
               for record in event['Records']:
