@@ -4,7 +4,7 @@ if [[ "$LZ_CLEANUP_PROMPT" = 'true' ]]
 then 
     printf "\n"
 
-    # promt user for yes else exit
+    # prompt user for yes else exit
     read -p "Do you want to continue? (y/n) " -n 1 -r
     if [[ ! $REPLY =~ ^[Yy]$ ]]
     then

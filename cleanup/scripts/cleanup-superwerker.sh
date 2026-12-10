@@ -7,22 +7,15 @@ echo "This script will attempt to clean up superwerker"
 
 DIR="${BASH_SOURCE%/*}"
 if [[ ! -d "$DIR" ]]; then DIR="$PWD"; fi
-. "$DIR/promt.sh"
-
-function set_master_credentials() {
-    export AWS_ACCESS_KEY_ID=$MASTER_AWS_ACCESS_KEY_ID
-    export AWS_SECRET_ACCESS_KEY=$MASTER_AWS_SECRET_ACCESS_KEY
-    export AWS_SESSION_TOKEN=$MASTER_AWS_SESSION_TOKEN
-    export AWS_DEFAULT_REGION=$MASTER_AWS_DEFAULT_REGION
-}
+. "$DIR/prompt.sh"
 
 function delete_sw_buckets() {
-    # Bucket must be empty else the superwerker rootmail stack fails beacuse the bucket is not empty
+    # Bucket must be empty else the superwerker rootmail stack fails because the bucket is not empty
     echo "Deleting buckets with prefix 'superwerker-rootmail'"
     BUCKETS=$(aws s3api list-buckets --query 'Buckets[?starts_with(Name, `superwerker-rootmail`)].Name' --output text)
 
     for BUCKET in $BUCKETS; do
-        echo "Empting bucket $BUCKET"
+        echo "Emptying bucket $BUCKET"
         aws s3 rm s3://"$BUCKET" --recursive
 
         echo "Deleting bucket $BUCKET"
@@ -42,7 +35,7 @@ function delete_sw_stack() {
 }
 
 function delete_sw_cloudwatch_resources(){
-    # Cleanup not necessary, because log groups have unique hash, however we dont want to pile up endeless log groups
+    # Cleanup not necessary, because log groups have unique hash, however we don't want to pile up endless log groups
     for REGION in "$AWS_DEFAULT_REGION" "eu-west-1"; do
     
         echo "Deleting superwerker Cloudwatch resources in $REGION"
@@ -94,11 +87,6 @@ function delete_sw_ssm() {
     done
 }
 
-function delete_ct_sso() {
-    # Currently not implemented since no API is available for this, not necessary for cleanup accoring to AWS documentation
-    echo "Deleting identity center configuration"
-}
-
 function delete_ct_cloudwatch_resources(){
     # The aws-controltower/CloudTrailLogs log group must be deleted else new control tower installation will fail because it already exists
     echo "Deleting CT Cloudwatch resources"
@@ -114,12 +102,20 @@ function delete_ct_cloudwatch_resources(){
 
 function delete_ct_organization_units() {
     # Controltower fails if there is an existing 'Security' OU
-    # Thats why the 'Log Archive' and 'Audit' accounts are moved to the 'Suspended' OU and the Security OU is deleted
-    # The Accounts are suspended by a seperate automation due to the max % of accounts that can be suspended at once
+    # That's why the 'Log Archive' and 'Audit' accounts are moved to the 'Suspended' OU and the Security OU is deleted
+    # The Accounts are suspended by a separate automation due to the max % of accounts that can be suspended at once
     # We are not reusing the existing 'Log Archive' and 'Audit' accounts, because we want to test the end-to-end installation of superwerker
 
-    echo "Deleting controltower organization units 'Security' and 'Sandbox' and moving 'audit' and 'log archive' to 'suspended' OU"
     ROOT_ID=$(aws organizations list-roots | jq -r '.Roots | .[] | .Id')
+
+    SECURITY_ID=$(aws organizations list-organizational-units-for-parent --parent-id "$ROOT_ID" | jq -r '.OrganizationalUnits | .[] | select(.Name=="Security") | .Id')
+
+    if [ -z "$SECURITY_ID" ]; then
+        echo "No Security OU found, skipping organization unit cleanup"
+        return
+    fi
+
+    echo "Moving 'Audit' and 'Log Archive' accounts to 'Suspended' OU and deleting 'Security' OU"
 
     SUSPENDED_ID=$(aws organizations list-organizational-units-for-parent --parent-id "$ROOT_ID" | jq -r '.OrganizationalUnits | .[] | select(.Name=="Suspended") | .Id')
 
@@ -130,28 +126,22 @@ function delete_ct_organization_units() {
         echo "Suspended OU already exists, skipping creation"
     fi
 
-    SECURITY_ID=$(aws organizations list-organizational-units-for-parent --parent-id "$ROOT_ID" | jq -r '.OrganizationalUnits | .[] | select(.Name=="Security") | .Id')
-
-    # get aws account with name 'Audit'
     AUDIT_ACCOUNT=$(aws organizations list-accounts-for-parent --parent-id "$SECURITY_ID" | jq -r '.Accounts | .[] | select(.Name=="Audit") | .Id')
 
-    # get aws account with name 'Audit'
     LOG_ACCOUNT=$(aws organizations list-accounts-for-parent --parent-id "$SECURITY_ID" | jq -r '.Accounts | .[] | select(.Name=="Log Archive") | .Id')
 
-    echo "Moving 'Audit' account to Suspended OU"
-    aws organizations move-account --account-id "$AUDIT_ACCOUNT" --source-parent-id "$SECURITY_ID" --destination-parent-id "$SUSPENDED_ID"
+    if [ -n "$AUDIT_ACCOUNT" ]; then
+        echo "Moving 'Audit' account to Suspended OU"
+        aws organizations move-account --account-id "$AUDIT_ACCOUNT" --source-parent-id "$SECURITY_ID" --destination-parent-id "$SUSPENDED_ID"
+    fi
 
-    echo "Moving 'Log Archive' account to Suspended OU"
-    aws organizations move-account --account-id "$LOG_ACCOUNT" --source-parent-id "$SECURITY_ID" --destination-parent-id "$SUSPENDED_ID"
+    if [ -n "$LOG_ACCOUNT" ]; then
+        echo "Moving 'Log Archive' account to Suspended OU"
+        aws organizations move-account --account-id "$LOG_ACCOUNT" --source-parent-id "$SECURITY_ID" --destination-parent-id "$SUSPENDED_ID"
+    fi
 
     echo "Deleting Security OU"
     aws organizations delete-organizational-unit --organizational-unit-id "$SECURITY_ID"
-    
-}
-
-function delete_ct_stacksets() {
-    # Currently not implemented, not explictly necessary for cleanup according to AWS documentation
-    echo "Deleting Stacksets"
 }
 
 function delete_ct_kms() {
@@ -204,108 +194,38 @@ function delete_ct_iam_roles() {
 }
 
 function delete_ct_principal() {
-    # ControlTower prinical must be disabled according to the AWS documentation if you want to fully cleanup controltower
+    # ControlTower principal must be disabled according to the AWS documentation if you want to fully cleanup controltower
     echo "Deleting controltower principal"
     aws organizations disable-aws-service-access --service-principal controltower.amazonaws.com
 }
 
-
-function create_config_recorder() {
-    # must create config recorders in Log Archive and Audit account because they are gone after control tower is decomissioned
-    # this is needed so the next installation of superwerker will work if accounts have not be suspeded (due to the max % of accounts that can be suspended at once we can guarantee that all accounts are suspended at all times)
-        
-    ACC=$1
-    echo "Creating config recorder in account $ACC"
-    aws configservice put-configuration-recorder --configuration-recorder "{ \"name\": \"recorder\", \"roleARN\": \"arn:aws:iam::$ACC:role/aws-service-role/config.amazonaws.com/AWSServiceRoleForConfig\" }"
-}
 
 function main () {
     echo "Checking if LZA is installed"
     STACKS=$(aws cloudformation list-stacks --query 'StackSummaries[?starts_with(StackName, `AWSAccelerator-`)].StackName' --output text)
 
     if [ -z "$STACKS" ]; then
-        echo "LZA check sucessful"
+        echo "LZA check successful"
     else
         echo "LZA check failed, aborting cleanup, you must delete LZA resources first."
         exit 1
     fi
 
-    MASTER_ACCOUNT_ID=$(aws sts get-caller-identity --query 'Account' --output text)
+    echo "Deleting superwerker resources"
+    delete_sw_buckets
+    delete_sw_stack
+    delete_sw_cloudwatch_resources
+    delete_sw_ses
+    delete_sw_ssm
 
-    MASTER_AWS_ACCESS_KEY_ID=$AWS_ACCESS_KEY_ID
-    MASTER_AWS_SECRET_ACCESS_KEY=$AWS_SECRET_ACCESS_KEY
-    MASTER_AWS_SESSION_TOKEN=
-    MASTER_AWS_DEFAULT_REGION=$AWS_DEFAULT_REGION
-
-    ROOT_ID=$(aws organizations list-roots | jq -r '.Roots | .[] | .Id')
-
-    SECURITY_OU_ID=$(aws organizations list-organizational-units-for-parent --parent-id "$ROOT_ID" | jq -r '.OrganizationalUnits | .[] | select(.Name=="Security") | .Id')
-    
-    if [ -z "${SECURITY_OU_ID}" ]; then
-        echo "No Security OU found. Exiting."
-        return
-    fi
-
-    LOG_ACCOUNT=$(aws organizations list-accounts-for-parent --parent-id "$SECURITY_OU_ID" | jq -r '.Accounts | .[] | select(.Name=="Log Archive") | .Id')
-    AUDIT_ACCOUNT=$(aws organizations list-accounts-for-parent --parent-id "$SECURITY_OU_ID" | jq -r '.Accounts | .[] | select(.Name=="Audit") | .Id')
-
-
-    ACCOUNTS=(
-        "$MASTER_ACCOUNT_ID"
-        "$LOG_ACCOUNT"
-        "$AUDIT_ACCOUNT"
-    )
-
-    for ACCOUNT_ID in "${ACCOUNTS[@]}"; do
-        echo "==================================================="
-        echo "deleting resources in account $ACCOUNT_ID"
-
-        if [ "$ACCOUNT_ID" != "$MASTER_ACCOUNT_ID" ]; then
-            echo "assuming OrganizationAccountAccessRole role in account $ACCOUNT_ID"
-            set_master_credentials
-
-            # get temporary credentials
-            TEMP_CREDS=$(aws sts assume-role --role-arn "arn:aws:iam::$ACCOUNT_ID:role/OrganizationAccountAccessRole" --role-session-name superwerker-cleanup)
-
-            AWS_ACCESS_KEY_ID=$(echo "$TEMP_CREDS" | jq -r '.Credentials.AccessKeyId')
-            export AWS_ACCESS_KEY_ID
-            AWS_SECRET_ACCESS_KEY=$(echo "$TEMP_CREDS" | jq -r '.Credentials.SecretAccessKey')
-            export AWS_SECRET_ACCESS_KEY
-            AWS_SESSION_TOKEN=$(echo "$TEMP_CREDS" | jq -r '.Credentials.SessionToken')
-            export AWS_SESSION_TOKEN
-        fi
-
-        # first delete everything in Master account
-        if [ "$ACCOUNT_ID" == "$MASTER_ACCOUNT_ID" ]; then
-                echo "Deleting superwerker resources"
-                delete_sw_buckets
-                delete_sw_stack
-                delete_sw_cloudwatch_resources
-                delete_sw_ses
-                delete_sw_ssm
-
-                echo "Deleting controltower resources"
-                delete_ct_sso
-                delete_ct_cloudwatch_resources
-                delete_ct_organization_units
-                delete_ct_stacksets
-                delete_ct_kms
-                delete_ct_iam_roles
-                delete_ct_principal
-                
-        fi
-
-        # Create config recorders in Log Archive and Audit account for a clean installation of superwerker next time
-        if [ "$ACCOUNT_ID" != "$MASTER_ACCOUNT_ID" ]; then
-            create_config_recorder "$ACCOUNT_ID"
-        fi
-    
-    done
+    echo "Deleting controltower resources"
+    delete_ct_cloudwatch_resources
+    delete_ct_organization_units
+    delete_ct_kms
+    delete_ct_iam_roles
+    delete_ct_principal
 
     echo "Cleanup completed!"
 }
 
 main
-
-# reset credentials
-set_master_credentials

@@ -4,7 +4,7 @@ echo "This script will attempt to clean up all LZA resources"
 
 DIR="${BASH_SOURCE%/*}"
 if [[ ! -d "$DIR" ]]; then DIR="$PWD"; fi
-. "$DIR/promt.sh"
+. "$DIR/prompt.sh"
 
 function set_master_credentials() {
     export AWS_ACCESS_KEY_ID=$MASTER_AWS_ACCESS_KEY_ID
@@ -63,7 +63,7 @@ function delete_stacks() {
     done
 
     echo "==================================================="
-    echo "deleting stacks that fail and retain their resources resources"
+    echo "deleting stacks that fail and retain their resources"
 
     STACKS=(
         "AWSAccelerator-SecurityAuditStack-$ACCOUNT_ID-$AWS_DEFAULT_REGION"
@@ -135,7 +135,7 @@ function delete_stacks() {
 function delete_logs() {
     echo "Deleting Cloudwatch Logs"
 
-    # LAMDBA us-east-1
+    # LAMBDA us-east-1
     LOG_GROUPS=$(aws logs describe-log-groups --region us-east-1 --query 'logGroups[?starts_with(logGroupName, `/aws/lambda/AWSAccelerator-`)].logGroupName' --output text)
 
     # loop over all log groups
@@ -145,7 +145,7 @@ function delete_logs() {
         aws logs delete-log-group --region us-east-1 --log-group-name "$LOG_GROUP"
     done
 
-    # LAMDBA1
+    # LAMBDA1
     LOG_GROUPS=$(aws logs describe-log-groups --query 'logGroups[?starts_with(logGroupName, `/aws/lambda/AWSAccelerator-`)].logGroupName' --output text)
 
     # loop over all log groups
@@ -155,7 +155,7 @@ function delete_logs() {
         aws logs delete-log-group --log-group-name "$LOG_GROUP"
     done
 
-    # LAMDBA2
+    # LAMBDA2
     LOG_GROUPS=$(aws logs describe-log-groups --query 'logGroups[?starts_with(logGroupName, `/aws/lambda/landing-zone-accelerator-`)].logGroupName' --output text)
 
     # loop over all log groups
