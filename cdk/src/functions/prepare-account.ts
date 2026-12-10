@@ -20,7 +20,6 @@ import * as z from 'zod/mini';
 import { nonEmptyString, parseResourceProperties } from './utils/resource-properties';
 
 const CT_SECURITY_OU_NAME = 'Security';
-const CT_SANDBOX_OU_NAME = 'Sandbox';
 const CT_BUCKET_RETENTION_LOGGING = '90';
 const CT_BUCKET_RETENTION_ACCESS_LOGGING = '365';
 
@@ -30,7 +29,6 @@ const Properties = z.object({
   CONTROL_TOWER_REGIONS_PARAMETER: nonEmptyString(),
   CONTROL_TOWER_KMS_KEY_PARAMETER: nonEmptyString(),
   CONTROL_TOWER_SECURITY_OU_PARAMETER: nonEmptyString(),
-  CONTROL_TOWER_SANDBOX_OU_PARAMETER: nonEmptyString(),
   CONTROL_TOWER_BUCKET_RETENTION_LOGGING_PARAMETER: nonEmptyString(),
   CONTROL_TOWER_BUCKET_RETENTION_ACCESS_LOGGING_PARAMETER: nonEmptyString(),
 });
@@ -47,9 +45,8 @@ export async function handler(event: CdkCustomResourceEvent, _context: Context):
         CONTROL_TOWER_REGIONS_PARAMETER: controlTowerRegionsParameterName,
         CONTROL_TOWER_KMS_KEY_PARAMETER: controlTowerKmsKeyParameterName,
         CONTROL_TOWER_SECURITY_OU_PARAMETER: securityOuSsmParameterName,
-        CONTROL_TOWER_SANDBOX_OU_PARAMETER: sandboxOuSsmParameterName,
-        CONTROL_TOWER_BUCKET_RETENTION_LOGGING_PARAMETER: bucketRetetionLoggingParameterName,
-        CONTROL_TOWER_BUCKET_RETENTION_ACCESS_LOGGING_PARAMETER: bucketRetetionAccessLoggingParameterName,
+        CONTROL_TOWER_BUCKET_RETENTION_LOGGING_PARAMETER: bucketRetentionLoggingParameterName,
+        CONTROL_TOWER_BUCKET_RETENTION_ACCESS_LOGGING_PARAMETER: bucketRetentionAccessLoggingParameterName,
       } = parseResourceProperties(Properties, event);
       const CT_REGIONS = serviceToken.split(':')[3];
 
@@ -86,13 +83,6 @@ export async function handler(event: CdkCustomResourceEvent, _context: Context):
 
       await createSsmParameter(
         ssmClient,
-        sandboxOuSsmParameterName,
-        CT_SANDBOX_OU_NAME,
-        `(superwerker) Control Tower name of ${CT_SANDBOX_OU_NAME} OU (cannot be changed after first install)`,
-      );
-
-      await createSsmParameter(
-        ssmClient,
         controlTowerRegionsParameterName,
         `${CT_REGIONS}`,
         '(superwerker) Control Tower governed regions',
@@ -109,14 +99,14 @@ export async function handler(event: CdkCustomResourceEvent, _context: Context):
 
       await createSsmParameter(
         ssmClient,
-        bucketRetetionLoggingParameterName,
+        bucketRetentionLoggingParameterName,
         CT_BUCKET_RETENTION_LOGGING,
         '(superwerker) Control Tower bucket retention for logging ',
       );
 
       await createSsmParameter(
         ssmClient,
-        bucketRetetionAccessLoggingParameterName,
+        bucketRetentionAccessLoggingParameterName,
         CT_BUCKET_RETENTION_ACCESS_LOGGING,
         '(superwerker) Control Tower bucket retention for access logging ',
       );

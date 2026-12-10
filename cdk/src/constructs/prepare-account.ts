@@ -12,13 +12,11 @@ import { functionLogGroup } from './function-log-group';
 
 interface PrepareAccountProps {
   readonly orgCreatedSignal: string;
-  readonly controlTowerVersionParameter: string;
   readonly controlTowerRegionsParameter: string;
   readonly controlTowerKmsKeyParameter: string;
   readonly controlTowerSecurityOuSsmParameter: string;
-  readonly controlTowerSandboxOuSsmParameter: string;
-  readonly controlTowerBucketRetetionLoggingParameter: string;
-  readonly controlTowerBucketRetetionAccessLoggingParameter: string;
+  readonly controlTowerBucketRetentionLoggingParameter: string;
+  readonly controlTowerBucketRetentionAccessLoggingParameter: string;
 }
 
 export class PrepareAccount extends Construct {
@@ -32,14 +30,11 @@ export class PrepareAccount extends Construct {
       // Modify properies in case you want to enforce that the prepare stack is updated on every deployment & before the control tower stack
       properties: {
         SIGNAL_URL: props.orgCreatedSignal,
-        // No longer read by the handler (the version lives in ControlTowerStack). Removing it would send an Update to this resource.
-        CONTROL_TOWER_VERSION_PARAMETER: props.controlTowerVersionParameter,
         CONTROL_TOWER_REGIONS_PARAMETER: props.controlTowerRegionsParameter,
         CONTROL_TOWER_KMS_KEY_PARAMETER: props.controlTowerKmsKeyParameter,
         CONTROL_TOWER_SECURITY_OU_PARAMETER: props.controlTowerSecurityOuSsmParameter,
-        CONTROL_TOWER_SANDBOX_OU_PARAMETER: props.controlTowerSandboxOuSsmParameter,
-        CONTROL_TOWER_BUCKET_RETENTION_LOGGING_PARAMETER: props.controlTowerBucketRetetionLoggingParameter,
-        CONTROL_TOWER_BUCKET_RETENTION_ACCESS_LOGGING_PARAMETER: props.controlTowerBucketRetetionAccessLoggingParameter,
+        CONTROL_TOWER_BUCKET_RETENTION_LOGGING_PARAMETER: props.controlTowerBucketRetentionLoggingParameter,
+        CONTROL_TOWER_BUCKET_RETENTION_ACCESS_LOGGING_PARAMETER: props.controlTowerBucketRetentionAccessLoggingParameter,
       },
     });
   }

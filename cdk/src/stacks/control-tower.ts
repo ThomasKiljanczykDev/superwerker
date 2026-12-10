@@ -123,16 +123,16 @@ export class ControlTowerStack extends NestedStack {
       forceDynamicReference: true,
     }).stringValue;
 
-    const ctBucketRetetionLogging = ssm.StringParameter.fromStringParameterAttributes(this, 'BucketRetetionLoggingParameterLookup', {
-      parameterName: PrepareStack.controlTowerBucketRetetionLoggingParameter,
+    const ctBucketRetentionLogging = ssm.StringParameter.fromStringParameterAttributes(this, 'BucketRetentionLoggingParameterLookup', {
+      parameterName: PrepareStack.controlTowerBucketRetentionLoggingParameter,
       forceDynamicReference: true,
     }).stringValue;
 
-    const ctBucketRetetionAccessLogging = ssm.StringParameter.fromStringParameterAttributes(
+    const ctBucketRetentionAccessLogging = ssm.StringParameter.fromStringParameterAttributes(
       this,
-      'BucketRetetionAccessLoggingParameterLookup',
+      'BucketRetentionAccessLoggingParameterLookup',
       {
-        parameterName: PrepareStack.controlTowerBucketRetetionAccessLoggingParameter,
+        parameterName: PrepareStack.controlTowerBucketRetentionAccessLoggingParameter,
         forceDynamicReference: true,
       },
     ).stringValue;
@@ -161,10 +161,10 @@ export class ControlTowerStack extends NestedStack {
           accountId: logArchiveAccount.attrAccountId,
           configurations: {
             loggingBucket: {
-              retentionDays: ctBucketRetetionLogging,
+              retentionDays: ctBucketRetentionLogging,
             },
             accessLoggingBucket: {
-              retentionDays: ctBucketRetetionAccessLogging,
+              retentionDays: ctBucketRetentionAccessLogging,
             },
             kmsKeyArn: ctKmsKeyArn,
           },
@@ -175,10 +175,10 @@ export class ControlTowerStack extends NestedStack {
           accountId: auditAccount.attrAccountId,
           configurations: {
             loggingBucket: {
-              retentionDays: ctBucketRetetionLogging,
+              retentionDays: ctBucketRetentionLogging,
             },
             accessLoggingBucket: {
-              retentionDays: ctBucketRetetionAccessLogging,
+              retentionDays: ctBucketRetentionAccessLogging,
             },
             kmsKeyArn: ctKmsKeyArn,
           },
